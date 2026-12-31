@@ -74,7 +74,41 @@ export interface Snippet {
   code: string
   text: string
 }
+export type QueueIntent = 'returns' | 'product' | 'shipping' | 'invoice' | 'order' | 'other'
+export type QueueConditions = {
+  intent: 'any' | QueueIntent
+  ownership: 'any' | 'mine' | 'unassigned'
+  urgency: 'any' | 'due' | 'late' | 'soon' | 'waiting'
+  handoff: 'any' | 'pending' | 'review' | 'missing'
+  ordering: 'deadline' | 'recent' | 'waiting'
+}
+export type QueueView = {
+  id: string
+  binding: string
+  filter: QueueConditions
+  visibility: 'team' | 'personal'
+  removable: boolean
+}
+export type QueueHint = {
+  topic?: CaseTopic
+  pending: MemoryTask[]
+  review: boolean
+  pins: number
+  version: number
+  inbound: boolean
+}
+export type PlaybookResult = {
+  recipe: CaseTopic
+  add: MemoryTask[]
+  keep: MemoryTask[]
+  skipped: MemoryTask[]
+  adds_topic: boolean
+  conflict: boolean
+  applied: boolean
+  hint: QueueHint
+}
 export interface SupportChat {
+  triage?: QueueHint
   id: number
   customer: string
   channel: string
@@ -109,7 +143,14 @@ export interface Receipt {
   created_at: string
 }
 export type CaseTopic = 'exchange' | 'return' | 'shipping' | 'product' | 'invoice'
-export type MemoryTask = 'delivery' | 'packaging' | 'return_fee' | 'replacement' | 'follow_up'
+export type MemoryTask =
+  | 'delivery'
+  | 'packaging'
+  | 'return_fee'
+  | 'replacement'
+  | 'follow_up'
+  | 'product_specs'
+  | 'invoice_details'
 export type MemoryItem = {
   key: string
   state: 'pending' | 'done' | 'review' | 'current' | 'unavailable' | 'changed' | 'checked'
@@ -195,6 +236,7 @@ export interface CopilotResult {
   note: string
 }
 export interface ConversationPage {
+  views?: QueueView[]
   conversations: SupportChat[]
   page: number
   more: boolean
@@ -233,6 +275,43 @@ export const supportAPI = {
   bindings: (signal?: AbortSignal) => read<Binding[]>(base, signal),
   list: (b: string, scope: Filter, status: Status, page: number, signal?: AbortSignal) =>
     read<ConversationPage>(inbox(b), signal, { scope, status, page }),
+  saveView: async (
+    b: string,
+    filter: QueueConditions,
+    visibility: QueueView['visibility'],
+    signal: AbortSignal,
+  ) =>
+    (
+      await post<Envelope<QueueView>>(
+        base + '/' + encodeURIComponent(b) + '/amazon/views',
+        { filter, visibility },
+        { signal },
+      )
+    ).data,
+  removeView: async (b: string, id: string, signal: AbortSignal) =>
+    (
+      await post<Envelope<{ id: string }>>(
+        base + '/' + encodeURIComponent(b) + '/amazon/views/' + encodeURIComponent(id) + '/delete',
+        {},
+        { signal },
+      )
+    ).data,
+  playbook: async (
+    b: string,
+    id: number,
+    revision: string,
+    version: number,
+    recipe: CaseTopic,
+    apply: boolean,
+    signal: AbortSignal,
+  ) =>
+    (
+      await post<Envelope<PlaybookResult>>(
+        thread(b, id) + '/playbook',
+        { revision, version, recipe, apply },
+        { signal, timeout: 32000 },
+      )
+    ).data,
   inbound: async (b: string, signal: AbortSignal, marker?: string) =>
     (
       await post<Envelope<InboundHealth>>(

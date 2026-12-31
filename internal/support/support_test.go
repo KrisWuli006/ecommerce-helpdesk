@@ -104,6 +104,9 @@ func setup(t *testing.T) *fixture {
 	grantsDDL, err := os.ReadFile("../../migrations/sqlite/000066_support_merchant_grants.up.sql")
 	require.NoError(t, err)
 	require.NoError(t, db.Exec(string(grantsDDL)).Error)
+	viewsDDL, err := os.ReadFile("../../migrations/sqlite/000067_support_queue_views.up.sql")
+	require.NoError(t, err)
+	require.NoError(t, db.Exec(string(viewsDDL)).Error)
 	f.db = db
 	f.api = New(f.config, db, func(context.Context) (Actor, bool) { return f.actor, f.actor.User != "" }, nil)
 	f.router = gin.New()

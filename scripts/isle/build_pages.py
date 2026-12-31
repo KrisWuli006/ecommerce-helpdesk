@@ -22,6 +22,7 @@ TOPICS = {
     "": "home",
     "amazon-seller-support/": "amazon",
     "case-memory/": "memory",
+    "support-operations/":"operations",
     "amazon-seller-authorization/": "consent",
 }
 PAGES = {
@@ -34,6 +35,8 @@ FILES = {
     "guide.css": "presentation/guide.css",
     "guide.js": "presentation/guide.js",
     "consent.js": "presentation/consent.js",
+    "operations.css":"presentation/operations.css",
+    "operations.js":"presentation/operations.js",
     "coast.svg": "frontend/product/coast.svg",
     "mark.svg": "frontend/product/mark.svg",
     "isle-desk-tour.html": "docs/public/isle-desk-tour.html",
@@ -98,6 +101,11 @@ META = {
             "Try a simulated SP-API grant, verify a store, assign agents and pause access. Learn why Amazon consent, mailbox routing and reply permissions are separate.",
         ),
         "image": "amazon-access",
+    },
+    "operations":{
+        "zh-CN":("多店客服运营台：工单优先级、组合视图与交接清单 | 澄屿","体验亚马逊客服如何跨店排序，筛选即将逾期的退换货咨询，保存工作视图，预览并确认交接待办。示例不使用真实买家数据。"),
+        "en":("Ecommerce Helpdesk Triage, Team Views & Playbooks | Isle Desk","Try a multi-store service queue. Prioritize Amazon returns, save a filtered view and apply a handoff checklist without losing completed work."),
+        "image":"amazon-queue",
     },
     "memory": {
         "zh-CN": (
@@ -218,13 +226,7 @@ def metadata(slug, lang):
 
 
 def render(path, slug, lang):
-    template = (
-        "consent.html"
-        if TOPICS[slug] == "consent"
-        else "guide.html"
-        if slug
-        else "index.html"
-    )
+    template = {"home":"index.html","operations":"operations.html","consent":"consent.html"}.get(TOPICS[slug],"guide.html")
     raw = (ROOT / "presentation" / template).read_text(encoding="utf-8")
     for topic in ("AMAZON", "MEMORY"):
         block = rf"<!-- {topic} -->(.*?)<!-- /{topic} -->"
@@ -439,7 +441,7 @@ def main():
         check_markdown(ROOT / path)
     pages = {path: render(path, slug, lang) for path, (slug, lang) in PAGES.items()}
     validate(pages)
-    for name in ("site.js", "guide.js", "consent.js"):
+    for name in ("site.js", "guide.js", "consent.js","operations.js"):
         js = (ROOT / FILES[name]).read_text(encoding="utf-8")
         require(
             not re.search(r"\b(fetch|XMLHttpRequest|WebSocket|sendBeacon)\b", js),

@@ -244,27 +244,30 @@ type Message struct {
 	Status     string `json:"status,omitempty"`
 }
 type Chat struct {
-	CanDraft        bool     `json:"can_draft"`
-	ID              int64    `json:"id"`
-	Customer        string   `json:"customer"`
-	Channel         string   `json:"channel"`
-	Assignee        string   `json:"assignee"`
-	Mine            bool     `json:"mine"`
-	Unassigned      bool     `json:"unassigned"`
-	Status          string   `json:"status"`
-	Preview         string   `json:"preview"`
-	LastActivity    int64    `json:"last_activity_at"`
-	WaitingSince    int64    `json:"waiting_since"`
-	Labels          []string `json:"labels"`
-	CanReply        bool     `json:"can_reply"`
-	CanClaim        bool     `json:"can_claim"`
-	CanChangeStatus bool     `json:"can_change_status"`
-	Revision        string   `json:"revision"`
+	LastIncoming    int64      `json:"-"`
+	Triage          *queueHint `json:"triage,omitempty"`
+	CanDraft        bool       `json:"can_draft"`
+	ID              int64      `json:"id"`
+	Customer        string     `json:"customer"`
+	Channel         string     `json:"channel"`
+	Assignee        string     `json:"assignee"`
+	Mine            bool       `json:"mine"`
+	Unassigned      bool       `json:"unassigned"`
+	Status          string     `json:"status"`
+	Preview         string     `json:"preview"`
+	LastActivity    int64      `json:"last_activity_at"`
+	WaitingSince    int64      `json:"waiting_since"`
+	Labels          []string   `json:"labels"`
+	CanReply        bool       `json:"can_reply"`
+	CanClaim        bool       `json:"can_claim"`
+	CanChangeStatus bool       `json:"can_change_status"`
+	Revision        string     `json:"revision"`
 }
 type listPage struct {
-	Conversations []Chat `json:"conversations"`
-	Page          int    `json:"page"`
-	More          bool   `json:"more"`
+	Views         []queueView `json:"views,omitempty"`
+	Conversations []Chat      `json:"conversations"`
+	Page          int         `json:"page"`
+	More          bool        `json:"more"`
 }
 type chatPage struct {
 	candidate amazon.Candidate
@@ -331,7 +334,7 @@ func (s *session) project(c upstreamChat) (Chat, error) {
 		c.Meta.Sender.Name = maskedMail(c.Meta.Sender.Name)
 	}
 	var preview string
-	var last, template int64
+	var last, template, incoming int64
 	// A delayed activity entry (assignment, resolution, etc.) can replace
 	// messages[0] even when the underlying discussion has not changed. Use the
 	// latest non-activity event after the same inbox/privacy checks. Only its
@@ -347,6 +350,10 @@ func (s *session) project(c upstreamChat) (Chat, error) {
 		}
 		if p, ok := m.public(g, c.ID); ok && p.ID > last {
 			last = p.ID
+			incoming = 0
+			if p.Side == "in" {
+				incoming = p.ID
+			}
 			preview = p.Content
 			if preview == "" && p.Attachment {
 				preview = "[附件]"
@@ -366,7 +373,7 @@ func (s *session) project(c upstreamChat) (Chat, error) {
 	}
 	version, _ := json.Marshal([]any{g.ID, g.TenantID, g.BaseURL, g.AccountID, g.InboxID, g.KnowledgeBases, g.AgentID, g.Reply, g.Manage, g.Amazon, g.AmazonReview, g.DelegationVersion, c.ID, c.Status, c.CanReply, c.Meta.Assignee.ID, c.Meta.AssigneeType, fallback, template, last, preview})
 	revision := fmt.Sprintf("%x", sha256.Sum256(version))
-	return Chat{ID: c.ID, Customer: clip(c.Meta.Sender.Name, 80), Channel: strings.TrimPrefix(c.Meta.Channel, "Channel::"), Assignee: clip(c.Meta.Assignee.Name, 80), Mine: mine,
+	return Chat{LastIncoming: incoming, ID: c.ID, Customer: clip(c.Meta.Sender.Name, 80), Channel: strings.TrimPrefix(c.Meta.Channel, "Channel::"), Assignee: clip(c.Meta.Assignee.Name, 80), Mine: mine,
 		Unassigned: unassigned, Status: c.Status, Preview: clip(preview, 110), LastActivity: c.LastActivity, WaitingSince: c.WaitingSince, Labels: c.Labels,
 		CanReply:        g.Amazon == nil && g.Reply && mine && c.CanReply && c.Status == "open",
 		CanDraft:        g.Amazon != nil && g.AmazonReview && mine && c.Status == "open",

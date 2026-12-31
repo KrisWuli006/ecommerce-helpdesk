@@ -103,6 +103,9 @@ func (a *API) Register(v1 *gin.RouterGroup, viewer, contributor gin.HandlerFunc)
 	for _, action := range []string{"start", "seats", "check", "disconnect"} {
 		group.POST("/amazon/connections/:binding/"+action, contributor, a.merchantRoute(a.merchantChange(action)))
 	}
+	views := group.Group("/bindings/:binding/amazon/views")
+	views.POST("", contributor, a.scoped(a.createView, true))
+	views.POST("/:view/delete", contributor, a.scoped(a.deleteView, true))
 	base := group.Group("/bindings/:binding/conversations")
 	base.GET("", a.scoped(a.list, false))
 	chat := base.Group("/:conversation")
@@ -110,6 +113,7 @@ func (a *API) Register(v1 *gin.RouterGroup, viewer, contributor gin.HandlerFunc)
 	chat.GET("/messages", a.scoped(a.history, false))
 	chat.GET("/preview", a.scoped(a.preview, false))
 	chat.POST("/search", a.scoped(a.search, false))
+	chat.POST("/playbook", contributor, a.scoped(a.playbook, true))
 	chat.GET("/memory", a.scoped(a.caseMemory, false))
 	chat.POST("/memory/policy-cases", contributor, a.scoped(a.policyCases, true))
 	chat.POST("/memory/recall", a.scoped(a.recall, false))
@@ -210,6 +214,20 @@ func (a *API) list(c *gin.Context, s *session, _ int64) error {
 	r, err := s.list(c.Request.Context(), c.DefaultQuery("scope", "me"), c.DefaultQuery("status", "open"), int(p))
 	if err != nil {
 		return err
+	}
+	if s.grant.Amazon != nil && a.db != nil {
+		ctx := c.Request.Context()
+		// A partial outage in optional metadata must never hide the inbox.
+		db := a.db.WithContext(ctx)
+		s.enrichQueue(db, r.Conversations)
+		if p == 1 {
+			r.Views = s.queueViews(db)
+		}
+		if s.grant.managed() {
+			if err := a.localAccess(ctx, s); err != nil {
+				return err
+			}
+		}
 	}
 	respond(c, r)
 	return nil

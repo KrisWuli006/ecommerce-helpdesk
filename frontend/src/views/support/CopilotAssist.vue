@@ -70,12 +70,16 @@ onBeforeUnmount(clear)
 async function run(mode: CopilotMode, chunkId?: string) {
   if (!props.editable || !props.canAct || loading.value) return
   if ((mode === 'rewrite' || mode === 'translate') && !props.draft.trim()) {
-    errorText.value = t('请先在下方输入或生成草稿，再执行润色或翻译。', 'Enter a draft first to rewrite or translate.')
+    errorText.value = t(
+      '请先在下方输入或生成草稿，再执行润色或翻译。',
+      'Enter a draft first to rewrite or translate.',
+    )
     return
   }
   controller?.abort()
   const ctrl = (controller = new AbortController())
   loading.value = true
+  result.value = null
   activeMode.value = mode
   errorText.value = ''
   try {
@@ -99,11 +103,13 @@ async function run(mode: CopilotMode, chunkId?: string) {
     if (ctrl.signal.aborted) return
     const { code, status } = errorCode(e)
     errorText.value =
-      code === 'CONVERSATION_CHANGED'
-        ? t('会话已更新，请核对最新消息后再生成。', 'Conversation updated. Refresh before generating.')
-        : status === 401 || status === 403 || status === 404
-          ? t('权限不足或会话不可用。', 'Permission unavailable.')
-          : t('暂时无法生成建议草稿，请稍后重试。', 'Unable to prepare a draft right now.')
+      code === 'SOURCE_CHANGED' || code === 'MEMORY_CHANGED'
+        ? t('交接或原文已更新，请重新查证后生成。', 'Handoff or source changed. Review and try again.')
+        : code === 'CONVERSATION_CHANGED'
+          ? t('会话已更新，请核对最新消息后再生成。', 'Conversation updated. Refresh before generating.')
+          : status === 401 || status === 403 || status === 404
+            ? t('权限不足或会话不可用。', 'Permission unavailable.')
+            : t('暂时无法生成建议草稿，请稍后重试。', 'Unable to prepare a draft right now.')
     if ([401, 403, 404].includes(status) || code === 'CONVERSATION_CHANGED') emit('refresh')
   } finally {
     if (controller === ctrl) loading.value = false
@@ -113,7 +119,7 @@ async function run(mode: CopilotMode, chunkId?: string) {
 function applyText(text: string) {
   if (!text.trim() || !props.editable || !props.canAct) return
   emit('apply', text.trim())
-  emit('notice', t('已填入编辑区（未发送，请核对细节）。', 'Applied to editor. Not sent yet.'))
+  result.value = null
 }
 
 function generateFromSource(chunkId: string) {
@@ -167,7 +173,11 @@ defineExpose({ generateFromSource, run })
           :disabled="!canAct || loading"
           @click="run('draft')"
         >
-          <t-icon :name="loading && activeMode === 'draft' ? 'loading' : 'edit'" :class="{ spin: loading && activeMode === 'draft' }" size="14px" />
+          <t-icon
+            :name="loading && activeMode === 'draft' ? 'loading' : 'edit'"
+            :class="{ spin: loading && activeMode === 'draft' }"
+            size="14px"
+          />
           <span>{{
             loading && activeMode === 'draft'
               ? t('检索拟稿中…', 'Drafting…')
@@ -207,16 +217,23 @@ defineExpose({ generateFromSource, run })
       <button type="button" class="wk-link push" @click="errorText = ''">{{ t('关闭', 'Close') }}</button>
     </div>
 
-    <div v-if="result" class="wk-copilot-card" role="region" :aria-label="t('建议草稿预览', 'Suggested draft preview')">
+    <div
+      v-if="result"
+      class="wk-copilot-card"
+      role="region"
+      :aria-label="t('建议草稿预览', 'Suggested draft preview')"
+    >
       <header class="wk-copilot-card-head">
         <span class="wk-copilot-engine">
           <t-icon :name="result.grounded ? 'verified' : 'info-circle'" size="14px" />
           {{
             result.grounded
               ? result.engine === 'llm+kb'
-                ? t('大模型 · 已绑定本店依据', 'LLM + Store KB')
+                ? t('模型草稿 · 请核对来源', 'Model draft · review sources')
                 : t('知识直出 · 依据已核', 'KB-Grounded Draft')
-              : t('通用引导 · 未命中本店条款', 'General · No KB match')
+              : result.mode !== 'draft'
+                ? t('编辑建议 · 请核对', 'Editing suggestion · review')
+                : t('待人工复核 · 未引用具体条款', 'Review required · no verified terms')
           }}
         </span>
         <span class="wk-copilot-lang-chip">
@@ -249,11 +266,17 @@ defineExpose({ generateFromSource, run })
 
       <div class="wk-copilot-grid" :class="{ single: !result.translation }">
         <div class="wk-copilot-pane">
-          <small>{{ result.target_lang === 'en' ? t('待发英文草稿', 'Draft (EN)') : t('待发中文草稿', 'Draft (ZH)') }}</small>
+          <small>{{
+            result.target_lang === 'en' ? t('待发英文草稿', 'Draft (EN)') : t('待发中文草稿', 'Draft (ZH)')
+          }}</small>
           <p>{{ result.draft }}</p>
         </div>
         <div v-if="result.translation" class="wk-copilot-pane muted">
-          <small>{{ result.target_lang === 'en' ? t('中文核对译文', 'Operator Check (ZH)') : t('英文参考译文', 'Reference (EN)') }}</small>
+          <small>{{
+            result.target_lang === 'en'
+              ? t('中文核对译文', 'Operator Check (ZH)')
+              : t('英文参考译文', 'Reference (EN)')
+          }}</small>
           <p>{{ result.translation }}</p>
         </div>
       </div>
@@ -261,7 +284,8 @@ defineExpose({ generateFromSource, run })
       <footer v-if="result.evidence.length || result.specs?.length" class="wk-copilot-meta">
         <div v-if="result.specs?.length" class="wk-spec-row">
           <span v-for="sp in result.specs" :key="sp.label + ':' + sp.value" class="wk-spec-chip">
-            <b>{{ sp.label }}</b>{{ sp.value }}
+            <b>{{ sp.label }}</b
+            >{{ sp.value }}
           </span>
         </div>
         <div v-if="result.evidence.length" class="wk-cite-row">

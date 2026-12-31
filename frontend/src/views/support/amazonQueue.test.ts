@@ -10,6 +10,12 @@ import {
   mergeStorePage,
   priority,
   queueIntent,
+  filterRows,
+  initialConditions,
+  workload,
+  suggestedRecipe,
+  viewLabel,
+  actionable,
 } from './amazonQueue.ts'
 const chat = (id: number, site: string, wait: number): SupportChat => ({
   id,
@@ -135,4 +141,72 @@ test('smart inbox groups buyer work without trusting the customer name', () => {
     displayRows(rows, 'returns', 0, '').map((row) => row.key),
     ['r'],
   )
+})
+
+test('compound views intersect urgency, owner, topic, open checks and search', () => {
+  const a = chat(9, 'Alpha', 100),
+    c = chat(10, 'Beta', 20 * 3600)
+  a.triage = { topic: 'exchange', inbound: true, pins: 1, version: 2, pending: ['delivery'], review: true }
+  c.triage = { topic: 'shipping', inbound: true, pins: 0, version: 1, pending: [], review: false }
+  a.mine = true
+  a.unassigned = false
+  const rows = [
+    { box: b('usa', 'US'), chat: a, key: 'u:9' },
+    { box: b('uk', 'UK'), chat: c, key: 'k:10' },
+  ]
+  const filters = {
+    ...initialConditions(),
+    intent: 'returns',
+    ownership: 'mine',
+    urgency: 'late',
+    handoff: 'review',
+  } as const
+  const now = 26 * 3600000
+  assert.deepEqual(
+    filterRows(rows, filters, now, 'Alp').map((x) => x.key),
+    ['u:9'],
+  )
+  assert.equal(filterRows(rows, filters, now, 'Beta').length, 0)
+  assert.deepEqual(filterRows(rows, { ...filters, ownership: 'unassigned' }, now), [])
+  assert.equal(viewLabel(filters, true), '我的 · 已逾期 · 退换售后 · 复查')
+  assert.deepEqual(workload(rows, now), {
+    total: 2,
+    late: 1,
+    soon: 0,
+    waiting: 2,
+    unassigned: 1,
+    mine: 1,
+    pending: 1,
+    review: 1,
+  })
+  assert.equal(actionable(rows[0]!), true)
+  assert.equal(actionable(rows[1]!), false)
+  assert.equal(suggestedRecipe(a), 'exchange')
+})
+test('an authoritative handoff beats keywords and outgoing previews never identify buyer intent', () => {
+  const v = chat(9, 'US', 200)
+  v.preview = 'exchange size and order'
+  v.triage = { topic: 'invoice', inbound: true, pins: 0, pending: [], version: 1, review: false }
+  assert.equal(queueIntent(v), 'invoice')
+  v.triage = { inbound: false, pins: 0, pending: [], version: 0, review: false }
+  assert.equal(queueIntent(v), 'other')
+  assert.equal(suggestedRecipe(v), undefined)
+  v.labels = ['tracking']
+  assert.equal(queueIntent(v), 'shipping')
+  assert.equal(
+    queueIntent({ ...v, labels: [], triage: undefined, preview: 'reordered a newsletter, resized it' }),
+    'other',
+  )
+})
+test('deadlines handle the exact four hour boundary and unclocked tickets without counting them as late', () => {
+  const v = chat(9, 'US', 100)
+  const row = { box: b('us', 'US'), chat: v, key: 'us:9' }
+  const end = deadline(row)
+  assert.equal(priority(row, end - 4 * 3600000), 'due')
+  assert.equal(priority(row, end - 4 * 3600000 - 1), 'open')
+  assert.equal(priority(row, end), 'late')
+  assert.equal(filterRows([row], { ...initialConditions(), urgency: 'soon' }, end).length, 0)
+  v.waiting_since = 0
+  assert.equal(workload([row], end).waiting, 0)
+  assert.equal(filterRows([row], { ...initialConditions(), handoff: 'missing' }, end).length, 0)
 })

@@ -4,15 +4,15 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
-	"net/http/httptest"
 	"strings"
 	"testing"
 
+	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
 )
 
 type copilotKBStub struct {
-	queries []string
+	queries  []string
 	articles map[string]Article
 }
 
@@ -173,5 +173,34 @@ func TestScopedSearchPreservesPlainQueryForSimpleMock(t *testing.T) {
 	require.Equal(t, "换货", crossLingualQuery("换货 13800001111 user@example.org"))
 }
 
-// Sanity ensure httptest import remains clean if needed.
-var _ = httptest.NewRequest
+func TestOfflineDraftOnlyUsesExactStoreTerms(t *testing.T) {
+	for _, text := range []string{
+		"只有门店自提，不提供免费上门取件。", "可申请换货但不提供免费取件。", "尺码请参考图片，不接受换货。",
+	} {
+		zh, en := composeGroundedReply("lamp exchange size", "warm", "", []Article{{Title: "月白台灯 换货 尺码", Content: text}})
+		for _, word := range []string{"7 天", "7 days", "112", "免费", "free", "tags", "pickup"} {
+			require.NotContains(t, zh+en, word)
+		}
+	}
+	zh, en := composeGroundedReply("exchange", "concise", "", []Article{{Content: "签收后 14 天内，仅试穿、未水洗，吊牌和包装完整可申请换货。"}})
+	require.Contains(t, en, "14 days")
+	require.Contains(t, zh, "14 天")
+	require.NotContains(t, en, "7 days")
+	_, size := composeGroundedReply("chest measurement", "professional", "", []Article{{Content: "M 码胸围 106 厘米，衣长 67 厘米。"}})
+	require.Contains(t, size, "106 cm")
+	require.NotContains(t, size, "112 cm")
+}
+func TestDraftExcludesChangedPinsAndRejectsUnavailableChosenSource(t *testing.T) {
+	f := setup(t)
+	k := withKB(f)
+	pin := sourceCommand(t, f, 0, "a")
+	require.Equal(t, 200, f.do("POST", conv+"/memory", "", pin).Code)
+	old := k.refs["a"]
+	old.Content = "outdated material"
+	k.refs["a"] = old
+	w := f.do("POST", conv+"/copilot", "", gin.H{"revision": pin.Revision, "mode": "draft"})
+	require.Equal(t, 200, w.Code)
+	require.NotContains(t, w.Body.String(), "outdated material")
+	delete(k.refs, "a")
+	require.Equal(t, 404, f.do("POST", conv+"/copilot", "", gin.H{"revision": pin.Revision, "mode": "draft", "chunk_id": "a"}).Code)
+}

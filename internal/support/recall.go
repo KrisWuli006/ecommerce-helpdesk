@@ -18,11 +18,13 @@ var topicTerms = map[string][2]string{
 	"invoice":  {"发票", "invoice"},
 }
 var recallTerms = map[string][2]string{
-	"delivery":    {"签收时间 退换期限", "delivery date exchange window"},
-	"packaging":   {"退换货 包装 吊牌", "return packaging tags"},
-	"return_fee":  {"换货 寄回运费", "exchange return postage"},
-	"replacement": {"换货 库存 补发", "replacement availability"},
-	"follow_up":   {"售后 跟进", "after-sales follow-up"},
+	"product_specs":   {"商品规格 尺码", "product specifications and sizing"},
+	"invoice_details": {"发票开具条件", "invoice eligibility and instructions"},
+	"delivery":        {"签收时间 退换期限", "delivery date exchange window"},
+	"packaging":       {"退换货 包装 吊牌", "return packaging tags"},
+	"return_fee":      {"换货 寄回运费", "exchange return postage"},
+	"replacement":     {"换货 库存 补发", "replacement availability"},
+	"follow_up":       {"售后 跟进", "after-sales follow-up"},
 }
 
 type recalledContext struct {

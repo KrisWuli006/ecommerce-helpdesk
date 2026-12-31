@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f6f8fe">
+  <!-- METADATA -->
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./site.css">
+  <link rel="stylesheet" href="./guide.css">
+  <link rel="stylesheet" href="./operations.css">
+  <script defer src="./operations.js"></script>
+</head>
+<body>
+  <header class="mast">
+    <nav class="wrap">
+      <a class="brand" href="./" aria-label="Isle Desk"><img src="./mark.svg" width="36" height="36" alt=""><strong>澄屿</strong> <span>Isle Desk</span></a>
+      <div class="paths">
+        <a href="./" data-en="Overview">产品介绍</a>
+        <a href="./support-operations/" data-en="Triage">客服运营台</a>
+        <a href="./amazon-seller-support/" data-en="Amazon sellers">亚马逊多店</a>
+        <a href="./case-memory/" data-en="Case memory">双图记忆</a>
+        <a href="./amazon-seller-authorization/" data-en="Seller access">商家授权</a>
+      </div>
+      <div class="end">
+        <a id="lang" href="./en/" hreflang="en" lang="en" aria-label="English">EN</a>
+        <a class="github" href="https://github.com/KrisWuli006/ecommerce-helpdesk">GitHub ↗</a>
+      </div>
+    </nav>
+  </header>
+  <main class="desk-tour">
+    <section class="wrap page-heading">
+      <div class="kicker"><i></i>SUPPORT OPERATIONS　/　2.4</div>
+      <h1 data-en="From urgent email to a clear handoff">先处理哪一单，交接还差哪一步？</h1>
+      <p data-en="Pick the urgent exchanges. Preview a playbook, add missing checks and see what the next agent will inherit.">筛选快到期的换货咨询，预览处理方案，看看下一班还需要核对哪些条件。</p>
+    </section>
+    <section class="wrap ops-desktop" id="demo" aria-label="工作台演示 / Triage example">
+      <div class="desk-bar">
+        <div class="demo-mark"><i></i><strong data-en="Multi-store inbox">多店收件箱</strong><span data-en="6 fictional cases · no live services">6 条虚构咨询 · 不联网收发</span></div>
+        <button id="reset" data-en="Reset demo">重置示例</button>
+      </div>
+      <div class="ops-counts" id="counts" role="group" aria-label="队列优先级 / Priorities"></div>
+      <div class="ops-filter">
+        <label><span data-en="Store">店铺</span><select id="store">
+          <option value="all" data-en="All stores">所有店铺</option>
+          <option value="US" data-en="US · Trail">US · 青岚户外</option>
+          <option value="UK" data-en="UK · Lumin">UK · 栖木家居</option>
+        </select></label>
+        <label><span data-en="Topic">类型</span><select id="topic">
+          <option value="all" data-en="All topics">全部类型</option>
+          <option value="returns" data-en="Returns">退换售后</option>
+          <option value="shipping" data-en="Shipping">物流配送</option>
+          <option value="product" data-en="Product">商品咨询</option>
+          <option value="invoice" data-en="Invoice">发票</option>
+        </select></label>
+        <button id="quick" data-en="Urgent returns">优先处理的退换</button>
+        <button id="save" data-en="Save this view">保存当前视图</button>
+      </div>
+      <div id="saved" class="ops-saved" hidden>
+        <span data-en="Saved in this demo">演示中已保存</span>
+        <button id="restore"></button>
+        <button id="remove" data-en="Remove">移除</button>
+      </div>
+      <div class="ops-grid">
+        <div class="ops-inbox">
+          <div class="ops-header"><strong id="total"></strong><small data-en="Internal deadlines">内部回复时限</small></div>
+          <div id="records"></div>
+          <p id="empty" hidden data-en="No matches. Clear the filters or switch stores.">没有匹配的咨询，试试清除条件或切换店铺。</p>
+          <button id="clear" data-en="Clear filters">清除筛选</button>
+        </div>
+        <div class="ops-side">
+          <div id="case">
+            <div class="ops-header"><strong id="selected"></strong><small id="local"></small></div>
+            <div class="ops-focus">
+              <p id="question"></p>
+              <h2 data-en="Playbook preview">处理方案预览</h2>
+              <div id="plan"></div>
+              <button id="apply" class="primary"></button>
+              <div role="status" aria-live="polite" id="outcome"></div>
+              <a href="./case-memory/" data-en="Explore handoff memory →">体验双图交接 →</a>
+            </div>
+          </div>
+          <p id="idle" hidden data-en="Choose an open case to preview checks.">选择一条咨询查看处理方案。</p>
+        </div>
+      </div>
+      <noscript><p data-en="Enable JavaScript for this example, or read the guide below.">开启 JavaScript 即可操作示例，下方说明无需脚本。</p></noscript>
+    </section>
+    <p class="wrap side-note" data-en="This page simulates a shift. Its filters and tasks reset on reload. Installed workspaces persist them on the server.">这里模拟一轮值班，刷新即重置。部署版按权限在服务器保存视图和交接进度。</p>
+    <article class="wrap chapters">
+      <div class="essay">
+        <h2 data-en="What happens on a busy shift?">多店开工时怎么排优先级？</h2>
+        <p data-en="An agent in the US store has 38 minutes left on an exchange. Another store has a parcel past its target. A queue helps prioritize them without treating internal deadlines as marketplace performance.">美国站的一笔换货还有 38 分钟，英国站的物流咨询已经逾期。按内部时限先找到最急的会话，再按店铺、问题和负责人分工。平台是否已回复，仍以卖家后台为准。</p>
+        <h3 data-en="Share conditions, not customer data">视图共享条件，不共享客户数据</h3>
+        <p data-en="Save frequently used filters per store. Managers can share a view with the store team. It runs against the viewer’s current permissions, so Mine always means the person looking at the queue.">常用组合可以按店保存。管理坐席可以共享给同店团队。每个人看到的是自己当前权限下的结果，「我的」永远指正在查看的人，不是视图创建者。</p>
+        <h3 data-en="Apply a checklist without losing completed work">已核对的条件，不让下一班再问一次</h3>
+        <p data-en="The installed app previews new checks and preserves finished tasks and removed items. A simultaneous edit makes the old preview expire. The workflow does not send a reply, edit an order or issue a refund.">已签收的时间核对过了，处理方案就不重复添加。被明确移除的项目也不恢复。另一名客服先更新会话，旧预览会失效。应用方案不等于回复买家、修改订单或退款。</p>
+      </div>
+      <aside class="next-guide">
+        <div class="section-label">NEXT　/　03</div>
+        <a href="./case-memory/"><img loading="lazy" src="./showcase/case-process.png" alt="客服双图记忆" width="1512" height="972"><strong data-en="Review policy changes →">模拟一次政策改版 →</strong></a>
+        <a href="./amazon-seller-support/" data-en="Try order verification →">模拟查单与草稿 →</a>
+        <a href="https://github.com/KrisWuli006/ecommerce-helpdesk/blob/main/docs/isle/SDD-2.4-paid-feature-fusion.md" data-en="Feature comparison and design ↗">产品调研与设计说明 ↗</a>
+      </aside>
+    </article>
+    <div class="wrap guide-actions"><a class="primary" href="./#start" data-en="Run locally →">本机部署 →</a><a class="secondary download-demo" href="./isle-desk-demo.zip" download data-en="Offline demo ↓">离线交互版 ↓</a></div>
+  </main>
+  <footer class="wrap"><span>澄屿 · Isle Desk　/　<a href="https://github.com/KrisWuli006">kris</a></span><a href="./notices.txt" data-en="Open-source notices">开源与许可</a></footer>
+</body>
+</html>

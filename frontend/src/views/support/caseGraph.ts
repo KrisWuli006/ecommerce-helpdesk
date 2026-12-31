@@ -9,6 +9,8 @@ export const topics: Record<CaseTopic, [string, string]> = {
 }
 export const topicKeys = Object.keys(topics) as CaseTopic[]
 export const tasks: Record<MemoryTask, [string, string]> = {
+  product_specs: ['商品规格', 'Product specifications'],
+  invoice_details: ['开票条件', 'Invoice eligibility'],
   delivery: ['签收时间', 'Delivery date'],
   packaging: ['包装与吊牌', 'Packaging & tags'],
   return_fee: ['寄回运费', 'Return postage'],

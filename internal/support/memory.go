@@ -44,7 +44,7 @@ type caseAnchor struct {
 func (caseAnchor) TableName() string { return "support_case_anchors" }
 
 var memoryConflict = fail(409, "MEMORY_CHANGED")
-var taskSlots = []string{"delivery", "packaging", "return_fee", "replacement", "follow_up"}
+var taskSlots = []string{"delivery", "packaging", "return_fee", "replacement", "follow_up", "product_specs", "invoice_details"}
 
 const sourceSlots = 4
 
@@ -171,7 +171,7 @@ func latestInbound(page chatPage) int64 {
 
 func (s *session) anchors(db *gorm.DB, id int64) ([]caseAnchor, int64, error) {
 	scope := s.caseScope(id)
-	// At most one topic, five tasks, four sources and a single order marker. Select the
+	// At most one topic, seven tasks, four sources and a single order marker. Select the
 	// last row of *each* slot so a busy thread cannot evict an unfinished task.
 	latest := db.Model(&caseAnchor{}).Select("MAX(seq)").Where("scope = ?", scope).Group("slot")
 	var rows []caseAnchor
