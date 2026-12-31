@@ -97,6 +97,12 @@ export type MemoryChange =
   | { action: 'pending' | 'done' | 'clear'; key: MemoryTask }
   | { action: 'pin'; key: string; source_version: string }
   | { action: 'unpin'; key: string }
+export interface PolicyCase {
+  conversation_id: number
+  state: 'current' | 'changed'
+  status: 'open' | 'resolved'
+  at: string
+}
 export type Recall = {
   query: string
   pinned: Article[]
@@ -152,6 +158,21 @@ export const supportAPI = {
       await post<Envelope<Handoff>>(
         thread(b, id) + '/memory',
         { revision, version, ...action },
+        { signal, timeout: 32000 },
+      )
+    ).data,
+  policyCases: async (
+    b: string,
+    id: number,
+    revision: string,
+    version: number,
+    slot: string,
+    signal: AbortSignal,
+  ) =>
+    (
+      await post<Envelope<PolicyCase[]>>(
+        thread(b, id) + '/memory/policy-cases',
+        { revision, version, slot },
         { signal, timeout: 32000 },
       )
     ).data,

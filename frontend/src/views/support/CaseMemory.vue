@@ -11,6 +11,7 @@ import {
   type MemoryChange,
   type Handoff,
   type Recall,
+  type PolicyCase,
 } from '@/api/support'
 import { caseGraph, pathTo, tasks, taskKeys, topics, topicKeys, type GraphView } from './caseGraph'
 import { errorCode } from './state'
@@ -18,6 +19,7 @@ import './caseMemory.css'
 
 const props = defineProps<{ box: Binding; chat: SupportChat; canAct: boolean }>()
 const emit = defineEmits<{
+  navigate: [id: number]
   sync: [m: Handoff]
   refresh: []
   resume: [data: Recall]
@@ -50,6 +52,54 @@ const checked = computed(() =>
     .filter((key) => memory.value?.tasks.some((x) => x.key === key))
     .map((key) => ({ key, entry: memory.value!.tasks.find((x) => x.key === key)! })),
 )
+const impact = ref<PolicyCase[]>()
+const canTrace = computed(
+  () =>
+    props.chat.mine &&
+    (props.box.reply || props.box.amazon_review) &&
+    (chosen.value?.evidence?.state === 'current' || chosen.value?.evidence?.state === 'changed'),
+)
+let trace: AbortController | undefined
+const tracing = ref(false)
+function clearTrace() {
+  trace?.abort()
+  trace = undefined
+  tracing.value = false
+  impact.value = undefined
+}
+watch(selected, clearTrace, { flush: 'sync' })
+async function tracePolicy() {
+  const data = memory.value,
+    source = chosen.value?.evidence
+  if (!data || !source || !canTrace.value || busy.value || tracing.value) return
+  if (impact.value) {
+    clearTrace()
+    return
+  }
+  const ctrl = (trace = new AbortController())
+  warning.value = ''
+  tracing.value = true
+  try {
+    const result = await api.policyCases(
+      props.box.id,
+      props.chat.id,
+      data.revision,
+      data.version,
+      source.key,
+      ctrl.signal,
+    )
+    if (!ctrl.signal.aborted) impact.value = result
+  } catch (e) {
+    if (!ctrl.signal.aborted) handleError(e)
+  } finally {
+    if (trace === ctrl) tracing.value = false
+  }
+}
+function openCase(id: number) {
+  if (tracing.value || busy.value || !impact.value?.some((c) => c.conversation_id === id)) return
+  close()
+  emit('navigate', id)
+}
 const surface = ref<HTMLElement>()
 const zoom = ref(1)
 const fit = computed(() => ({
@@ -80,6 +130,7 @@ function selectNode(id: string) {
 let control: AbortController | undefined
 let refreshTimer = 0
 function clear() {
+  clearTrace()
   control?.abort()
   window.clearTimeout(refreshTimer)
   busy.value = false
@@ -124,6 +175,7 @@ function handleError(e: unknown) {
 }
 async function run(change?: MemoryChange | 'recall', pin?: Article) {
   if (busy.value || !visible.value) return
+  clearTrace()
   const ctrl = (control = new AbortController())
   const { signal } = ctrl
   const { id: box } = props.box,
@@ -357,6 +409,16 @@ defineExpose({ show, close })
                 ><span>{{ chosen.detail }}</span>
               </div>
               <button
+                v-if="canTrace"
+                :disabled="busy || tracing"
+                :aria-expanded="!!impact"
+                @click="tracePolicy"
+              >
+                <t-icon :name="tracing ? 'loading' : 'link'" />{{
+                  impact ? t('收起关联', 'Hide cases') : t('同店引用', 'Related cases')
+                }}
+              </button>
+              <button
                 v-if="chosen.evidence?.state === 'current'"
                 :disabled="busy"
                 @click="viewSource(chosen.evidence)"
@@ -364,13 +426,39 @@ defineExpose({ show, close })
                 {{ t('查看原文', 'View source') }}
               </button>
               <button
-                v-else-if="chosen.anchor"
+                v-else-if="chosen.anchor && !canTrace"
                 @click="switchView(view === 'process' ? 'assets' : 'process')"
               >
                 {{ view === 'process' ? t('看资产', 'Assets') : t('看处理', 'Process') }}
                 <t-icon name="arrow-right" />
               </button>
             </div>
+            <section v-if="impact" class="cm-related" aria-live="polite">
+              <p>
+                {{
+                  t(
+                    '最近 8 条同店引用中，只列出你负责的其他会话。',
+                    'Your other cases among the last eight store references.',
+                  )
+                }}
+              </p>
+              <span v-if="!impact.length">{{ t('没有匹配的会话。', 'No matching cases.') }}</span>
+              <button
+                v-for="link in impact"
+                :key="link.conversation_id"
+                :disabled="busy"
+                @click="openCase(link.conversation_id)"
+              >
+                <b>#{{ link.conversation_id }}</b>
+                {{ link.status === 'resolved' ? t('已解决', 'Resolved') : t('处理中', 'Open') }} ·
+                <span :class="{ 'cm-caution': link.state === 'changed' }">{{
+                  link.state === 'changed'
+                    ? t('政策已改版，待复查', 'Policy changed')
+                    : t('版本一致', 'Same version')
+                }}</span>
+                <t-icon name="chevron-right" />
+              </button>
+            </section>
           </div>
           <aside class="cm-list">
             <label class="cm-topic">

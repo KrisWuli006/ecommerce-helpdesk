@@ -19,7 +19,7 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-from amazon_lab import prepare_amazon, prepare_handoffs
+from amazon_lab import prepare_amazon, prepare_handoffs, prepare_shared_policy
 from seed_kb import provision
 
 DIR = Path(__file__).resolve().parent
@@ -488,6 +488,7 @@ def start():
     prepare_snippets()
     prepare_amazon(RUN, DIR, CW_URL, compose, write_private)
     prepare_handoffs(RUN, CW_URL, lab_user, api, write_private)
+    prepare_shared_policy(RUN, CW_URL, lab_user, api, write_private)
     if not PORTAL_CONFIG.exists():
         site = json.loads((RUN / "site.json").read_text())
         write_private(

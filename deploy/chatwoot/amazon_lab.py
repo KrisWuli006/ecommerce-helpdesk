@@ -265,3 +265,60 @@ def prepare_handoffs(run_dir, origin, sign_in, api, write_private):
             )
         ask(path + "/amazon/order", {"revision": memory["revision"]})
     write_private(marker, "ready")
+
+
+def prepare_shared_policy(run_dir, origin, sign_in, api, write_private):
+    """Two original synthetic website tickets share a product guide, not a customer."""
+    marker = run_dir / "policy-links-ready"
+    if marker.exists() or not (run_dir / "case-memory-ready").exists():
+        return
+    doc = json.loads((run_dir / "bindings.json").read_text())
+    website = next((b for b in doc["bindings"] if b["id"] == "outdoor"), None)
+    if not website or website.get("amazon") or website["base_url"] != origin:
+        return
+    operator = sign_in("operator", False)
+
+    def ask(path, body=None):
+        return api(
+            "support/bindings/outdoor/conversations" + path,
+            body,
+            operator["token"],
+            operator["active_tenant"]["id"],
+        )["data"]
+
+    samples = {
+        "林小满": (
+            "买的防风外套有点大，想从 L 换成 M。只试穿了一次，怎么申请？寄回运费谁承担？",
+            "exchange",
+        ),
+        "南风": ("这款防风衣能防小雨吗？", "product"),
+    }
+    for chat in ask("?scope=me&status=open")["conversations"]:
+        if chat["customer"] not in samples or not chat["can_reply"]:
+            continue
+        path = "/" + str(chat["id"])
+        message, topic = samples[chat["customer"]]
+        public = ask(path + "/messages")["messages"]
+        if [m["content"] for m in public if m["side"] == "in"] != [message]:
+            continue
+        state = ask(path + "/memory")
+        if state["version"]:
+            continue
+        hits = ask(path + "/search", {"query": "防风外套 尺码 面料 防泼水"})
+        ref = next((h for h in hits if h["title"] == "山岚系列 · 外套尺码与洗护"), None)
+        if not ref:
+            continue
+        source = ask(path + "/sources/" + ref["chunk_id"])
+        for edit in [
+            {"action": "topic", "key": topic},
+            {
+                "action": "pin",
+                "key": source["chunk_id"],
+                "source_version": source["version"],
+            },
+        ]:
+            state = ask(
+                path + "/memory",
+                {**edit, "version": state["version"], "revision": state["revision"]},
+            )
+    write_private(marker, "ready")

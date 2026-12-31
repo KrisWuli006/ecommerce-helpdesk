@@ -2,10 +2,12 @@
 
 import argparse
 import hashlib
+import io
 import json
 import posixpath
 import re
 import shutil
+import zipfile
 from html import escape, unescape
 from html.parser import HTMLParser
 from pathlib import Path
@@ -20,6 +22,7 @@ TOPICS = {"": "home", "amazon-seller-support/": "amazon", "case-memory/": "memor
 PAGES = {
     prefix + slug: (slug, lang) for lang, prefix in LANGS.items() for slug in TOPICS
 }
+DEMO = "isle-desk-demo.zip"
 FILES = {
     "site.css": "presentation/site.css",
     "site.js": "presentation/site.js",
@@ -320,12 +323,53 @@ def validate(pages):
                 )
                 continue
             key, _, fragment = full.removeprefix(SITE).partition("#")
-            require(key in pages or key in FILES, f"{path}: broken resource {link}")
+            require(
+                key in pages or key in FILES or key == DEMO,
+                f"{path}: broken resource {link}",
+            )
             if fragment:
                 require(
                     key in trees and fragment in trees[key].ids,
                     f"{path}: unknown fragment {link}",
                 )
+
+
+def build_offline(pages, assets):
+    """Directory URLs need explicit index files on a file:// filesystem."""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_STORED) as archive:
+
+        def add(name, data):
+            # Stable archive bytes across checkouts, independent of mtimes.
+            info = zipfile.ZipInfo(name)
+            info.create_system = 3
+            info.external_attr = 0o100644 << 16
+            archive.writestr(info, data)
+
+        for path, doc in sorted(pages.items()):
+            doc = re.sub(
+                r'<a [^>]*class="[^"]*download-demo[^"]*"[^>]*>.*?</a>', "", doc
+            )
+            require(DEMO not in doc, "Offline link points to the zip itself")
+
+            def directory(match):
+                target = match.group(1)
+                resource, sep, fragment = target.partition("#")
+                if resource.endswith("/") and not urlsplit(resource).scheme:
+                    return f'href="{resource}index.html{sep}{fragment}"'
+                return match.group(0)
+
+            doc = re.sub(r'href="([^"]+)"', directory, doc)
+            add(path + "index.html", doc.encode("utf-8"))
+        for name, data in sorted(assets.items()):
+            add(name, data)
+    with zipfile.ZipFile(buf) as archive:
+        require(archive.testzip() is None, "Offline demo CRC mismatch")
+        require(
+            len(archive.namelist()) == len(pages) + len(assets),
+            "Offline gallery is incomplete",
+        )
+    return buf.getvalue()
 
 
 def sitemap():
@@ -383,6 +427,7 @@ def main():
             "Output must be empty",
         )
         dest.mkdir(exist_ok=True, parents=True)
+    assets = {}
     for name, source in FILES.items():
         path = ROOT / source
         require(
@@ -393,6 +438,7 @@ def main():
         require(raw and len(raw) < 4 * 1024 * 1024, f"Invalid asset size: {path}")
         if name.endswith(".png"):
             require(raw.startswith(b"\x89PNG\r\n\x1a\n"), f"Invalid screenshot: {path}")
+        assets[name] = raw
         if args.out:
             target = dest / name
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -402,14 +448,16 @@ def main():
                 == hashlib.sha256(target.read_bytes()).digest(),
                 name,
             )
+    archive = build_offline(pages, assets)
     if args.out:
+        (dest / DEMO).write_bytes(archive)
         for path, doc in pages.items():
             folder = dest / path
             folder.mkdir(exist_ok=True, parents=True)
             (folder / "index.html").write_text(doc, encoding="utf-8")
         (dest / "sitemap.xml").write_bytes(sitemap())
     print(
-        f"OK · {len(pages)} canonical pages · {len(IMAGES)} screenshots · {len(slides)} tour tabs · sitemap · {len(FILES)} assets"
+        f"OK · {len(pages)} canonical pages · {len(IMAGES)} screenshots · {len(slides)} tour tabs · sitemap · offline ZIP · {len(FILES)} assets"
     )
 
 

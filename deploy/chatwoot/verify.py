@@ -179,6 +179,49 @@ def verify():
             "handoff schema stores anchors, not text",
         )
     check_amazon(ask, boxes, viewer, require, expect_status)
+    if (RUN / "policy-links-ready").exists():
+        path = "/outdoor/conversations"
+        threads = {
+            r["customer"]: r
+            for r in ask(path + "?scope=me&status=open")["conversations"]
+            if r["customer"] in ("林小满", "南风")
+        }
+        if set(threads) == {"林小满", "南风"}:
+            start = path + "/" + str(threads["林小满"]["id"])
+            memory = ask(start + "/memory")
+            guide = next(
+                (
+                    s
+                    for s in memory["evidence"]
+                    if s.get("title") == "山岚系列 · 外套尺码与洗护"
+                ),
+                None,
+            )
+            if guide:
+                query = {
+                    "revision": memory["revision"],
+                    "version": memory["version"],
+                    "slot": guide["key"],
+                }
+                links = ask(start + "/memory/policy-cases", query)
+                require(
+                    any(c["conversation_id"] == threads["南风"]["id"] for c in links),
+                    "same-store policy backreference",
+                )
+                require(
+                    all(
+                        set(c) == {"conversation_id", "status", "at", "state"}
+                        for c in links
+                    ),
+                    "no buyer data in policy backlinks",
+                )
+                require(
+                    expect_status(
+                        lambda: ask(start + "/memory/policy-cases", query, who=viewer),
+                        {403, 404},
+                    ),
+                    "viewer cannot enumerate policy backlinks",
+                )
     print("本机验收完成；仅记录模拟订单核对时间，没有发送消息或修改渠道会话。")
 
 

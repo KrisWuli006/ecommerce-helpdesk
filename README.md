@@ -39,6 +39,8 @@
 
 处理图记住未完成的核对项，资产图指向当前店铺、订单核对记录和政策原文。点「继续查证」，系统复核原文版本、排除已失效的条款，再按未完成项检索。
 
+选中政策节点，点击「同店引用」，还能查到自己负责、也引用这条原文的其他会话。版本变更时会标明待复查。离线交互版解压后打开 `index.html`，无需服务器；同店反查使用已部署的工作台。
+
 ![双图记忆：换货来信、待办、政策与核对记录](docs/public/showcase/case-process.png)
 
 <details>
@@ -61,7 +63,7 @@
 | 青岚户外 · 防风外套 | 是否在签收 7 天内，仅试穿、未水洗，吊牌和包装完整 | 尺码不合适时买家承担寄回运费，店铺承担换出运费 |
 | 栖木家居 · 月白台灯 | 是否为首次换货、未安装未通电、包装配件完整 | 符合条件时可预约指定免费上门取件，店铺承担寄回运费 |
 
-[在线切换两家店看依据](https://kriswuli006.github.io/ecommerce-helpdesk/#try) · [查看示例知识原文](deploy/chatwoot/seed_kb.py) · [下载离线截图展示册](https://kriswuli006.github.io/ecommerce-helpdesk/isle-desk-tour.html)
+[在线切换两家店看依据](https://kriswuli006.github.io/ecommerce-helpdesk/#try) · [查看示例知识原文](deploy/chatwoot/seed_kb.py) · [下载离线交互版](https://kriswuli006.github.io/ecommerce-helpdesk/isle-desk-demo.zip) · [下载离线截图展示册](https://kriswuli006.github.io/ecommerce-helpdesk/isle-desk-tour.html)
 
 两套政策均为虚构示例。在线演示只在浏览器中运行，不接触真实会话或模型。下方截图来自实际运行的产品。本地安装后，访客与客服可以通过真实网站渠道双向收发消息。
 

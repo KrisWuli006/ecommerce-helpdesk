@@ -2,7 +2,7 @@
 
 Maintained by [kris](https://github.com/KrisWuli006) · [简体中文](README.md) · [Interactive tour](https://kriswuli006.github.io/ecommerce-helpdesk/en/) · [Quick start](#quick-start) · [Screenshots](#screenshots) · [Credits](#credits)
 
-[Amazon seller demo](https://kriswuli006.github.io/ecommerce-helpdesk/en/amazon-seller-support/) · [Case memory demo](https://kriswuli006.github.io/ecommerce-helpdesk/en/case-memory/) · [Connect Amazon mail and orders](README-Amazon.md)
+[Download the offline demo](https://kriswuli006.github.io/ecommerce-helpdesk/isle-desk-demo.zip) · [Amazon seller demo](https://kriswuli006.github.io/ecommerce-helpdesk/en/amazon-seller-support/) · [Case memory demo](https://kriswuli006.github.io/ecommerce-helpdesk/en/case-memory/) · [Connect Amazon mail and orders](README-Amazon.md)
 
 Isle Desk is a self-hosted ecommerce helpdesk with a shared inbox, store-scoped knowledge retrieval (RAG) and persistent case handoffs. Agents can send website replies directly. Amazon buyer emails use a separate, draft-only workflow.
 
@@ -38,6 +38,8 @@ Triage US and UK emails by internal deadline, site or owner. Opening the queue n
 ### What did the previous agent check?
 
 The process graph shows unfinished checks. The asset graph links the store, past order check and source policy. Resume research rechecks policy versions before looking up the remaining conditions.
+
+Select a policy in the installed app and open **Related cases** to find your other conversations in that store that cited the same source. A changed version is flagged for review. To explore the static examples offline, unzip the demo and open `index.html`.
 
 ![A handoff links open tasks to the current store policy](docs/public/showcase/case-process.png)
 

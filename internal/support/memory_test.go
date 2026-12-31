@@ -282,9 +282,18 @@ func TestMemoryLedgerIsProjectionNotReplyText(t *testing.T) {
 func TestMemoryMigrationRoundTrip(t *testing.T) {
 	f := setup(t)
 	for _, step := range []string{"down", "up"} {
+		index, err := os.ReadFile("../../migrations/sqlite/000065_support_policy_cases." + step + ".sql")
+		require.NoError(t, err)
+		if step == "down" {
+			require.NoError(t, f.db.Exec(string(index)).Error)
+		}
 		raw, err := os.ReadFile("../../migrations/sqlite/000064_support_case_anchors." + step + ".sql")
 		require.NoError(t, err)
 		require.NoError(t, f.db.Exec(string(raw)).Error)
+		if step == "up" {
+			require.NoError(t, f.db.Exec(string(index)).Error)
+		}
+		require.Equal(t, step == "up", f.db.Migrator().HasIndex(&caseAnchor{}, "idx_support_policy_cases"))
 		require.Equal(t, step == "up", f.db.Migrator().HasTable(&caseAnchor{}))
 		require.Equal(t, step == "up", f.db.Migrator().HasColumn(&operation{}, "case_scope"))
 	}

@@ -541,6 +541,7 @@ onBeforeUnmount(() => {
           :box="binding"
           :chat="current"
           :can-act="canAct"
+          @navigate="desk.navigate($event)"
           @sync="syncHint"
           @refresh="desk.reload()"
           @resume="resumeKnowledge"

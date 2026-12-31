@@ -141,6 +141,8 @@
         <p data-en="The topic, open checks, last public message and operation receipts come from the case and its channel. A new incoming message flags completed checks for review; changing topic also requires policies to be pinned again.">当前问题、待办、最近公开消息和操作回执取自会话及台账。收到新来信后，已完成项会提示复查。问题类型变化，原来的依据也要重新关联。</p>
         <h3 data-en="The asset graph tracks the source.">资产图：凭什么这么判断</h3>
         <p data-en="Both views use the same anchors for the thread, order check and policy. On restore, the server verifies the store, access rights and exact policy version. Deleted, changed or revoked evidence is excluded from prior citations.">两张图通过会话、订单核对和政策片段互相定位。恢复时服务端核对租户、店铺、文档权限和内容版本。已删、改版或无权读取的旧材料不再当作有效依据。</p>
+        <h3 data-en="Which other conversations reference this policy?">同一条政策，还影响了哪些会话？</h3>
+        <p data-en="In the installed workspace, select a policy node and open Related cases. The server rechecks recent links and lists only your cases in this store. It shows the case number and version status, never a buyer profile or a previous reply.">在本机工作台选中政策节点，点击「同店引用」。系统复查同店最近关联，只列出你负责的其他会话号和版本状态。即使两店用了同名文档，也不合并买家资料或复制其他答复。</p>
         <h3 data-en="How does retrieval use the two graphs?">双图怎样进入知识检索？</h3>
         <p data-en="Only the selected topic and outstanding checks become search terms. The workspace retrieves from this store’s authorized library and separates revalidated evidence from new candidates. The agent opens the original text before drafting.">「继续查证」把人工选定的问题和未完成项转成本店检索词，区分已复核原文和新命中。旧文档变化时，即使新版本再次命中，也只是待判断的候选。</p>
         <h2 data-en="Can this prevent all memory loss?">能保证 AI 永不失忆吗？</h2>
@@ -154,7 +156,7 @@
       </aside>
       <!-- /MEMORY -->
     </article>
-    <div class="wrap guide-actions"><a class="primary" href="./#start" data-en="Run locally →">本机部署 →</a><a class="secondary" href="./#try" data-en="Compare store policies">比较两店政策</a></div>
+    <div class="wrap guide-actions"><a class="primary" href="./#start" data-en="Run locally →">本机部署 →</a><a class="secondary" href="./#try" data-en="Compare store policies">比较两店政策</a><a class="secondary download-demo" href="./isle-desk-demo.zip" download data-en="Offline demo ↓">离线交互版 ↓</a></div>
   </main>
   <footer class="wrap"><span>澄屿 · Isle Desk　/　<a href="https://github.com/KrisWuli006">kris</a></span><a href="./notices.txt" data-en="Open-source notices">开源与许可</a></footer>
 </body>

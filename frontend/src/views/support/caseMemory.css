@@ -605,3 +605,46 @@
     display: block;
   }
 }
+
+.cm-detail > div {
+  flex: 1;
+  min-width: 0;
+}
+.cm-related {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: var(--app-text-sm);
+  color: var(--cm-sub);
+  padding: 10px 14px 14px;
+  border-top: 1px solid var(--cm-line);
+  max-height: 144px;
+  overflow: auto;
+}
+.cm-related p {
+  width: 100%;
+  margin: 0 0 2px;
+}
+.cm-related button {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  padding: 6px 9px;
+  border: 1px solid var(--cm-line);
+  border-radius: var(--app-radius-md);
+  color: var(--isle-strong);
+}
+.cm-related .cm-caution {
+  font-weight: 600;
+}
+@media (max-width: 575px) {
+  .cm-detail {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 4px 16px;
+  }
+  .cm-detail > div {
+    flex-basis: 100%;
+  }
+}
