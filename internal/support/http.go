@@ -94,6 +94,12 @@ func validKey(s string) bool {
 func (a *API) Register(v1 *gin.RouterGroup, viewer, contributor gin.HandlerFunc) {
 	group := v1.Group("/support", viewer, func(c *gin.Context) { c.Header("Cache-Control", "no-store"); c.Next() })
 	group.GET("/bindings", a.bindings)
+	group.POST("/bindings/:binding/amazon/inbound", contributor, a.scoped(a.inbound, true))
+	group.GET("/amazon/connections", a.merchantRoute(a.merchantList))
+	group.POST("/amazon/oauth/complete", contributor, a.merchantRoute(a.completeMerchant))
+	for _, action := range []string{"start", "seats", "check", "disconnect"} {
+		group.POST("/amazon/connections/:binding/"+action, contributor, a.merchantRoute(a.merchantChange(action)))
+	}
 	base := group.Group("/bindings/:binding/conversations")
 	base.GET("", a.scoped(a.list, false))
 	chat := base.Group("/:conversation")
@@ -130,7 +136,7 @@ func (a *API) grants(c *gin.Context) ([]Grant, bool) {
 		reject(c, fail(503, "BINDING_CONFIG_ERROR"))
 		return nil, false
 	}
-	return conf.grants(actor), true
+	return a.allowedSeats(c.Request.Context(), conf.grants(actor), c.Param("binding")), true
 }
 func (a *API) bindings(c *gin.Context) {
 	grants, ok := a.grants(c)
@@ -177,6 +183,12 @@ func (a *API) scoped(handler actionHandler, write bool) gin.HandlerFunc {
 			if err := s.verify(ctx, write); err != nil {
 				reject(c, err)
 				return
+			}
+			if g.managed() {
+				if err := a.localAccess(ctx, s); err != nil {
+					reject(c, err)
+					return
+				}
 			}
 			if err := handler(c, s, id); err != nil {
 				reject(c, err)

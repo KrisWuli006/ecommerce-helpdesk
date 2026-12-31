@@ -19,7 +19,12 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-from amazon_lab import prepare_amazon, prepare_handoffs, prepare_shared_policy
+from amazon_lab import (
+    prepare_amazon,
+    prepare_handoffs,
+    prepare_merchant_demo,
+    prepare_shared_policy,
+)
 from seed_kb import provision
 
 DIR = Path(__file__).resolve().parent
@@ -49,7 +54,11 @@ os.umask(0o077)
 
 def write_private(path, value):
     tmp = path.with_suffix(".new-" + secrets.token_hex(5))
-    tmp.write_text(value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, indent=2))
+    tmp.write_text(
+        value
+        if isinstance(value, str)
+        else json.dumps(value, ensure_ascii=False, indent=2)
+    )
     tmp.chmod(0o600)
     tmp.replace(path)
 
@@ -57,7 +66,9 @@ def write_private(path, value):
 def run(args, name, cwd=ROOT, env=None, **opts):
     print("→ " + name, flush=True)
     with open(LOG / (name + ".log"), "ab") as log:
-        result = sp.run(args, cwd=cwd, stdout=log, stderr=sp.STDOUT, env=env, check=False, **opts)
+        result = sp.run(
+            args, cwd=cwd, stdout=log, stderr=sp.STDOUT, env=env, check=False, **opts
+        )
     if result.returncode:
         raise RuntimeError(f"{name} 未通过，请在本机查看 {LOG / name}.log")
 
@@ -98,14 +109,23 @@ def get_pid(name):
     pid = int(p.read_text())
     if pid <= 1:
         raise RuntimeError("PID 文件有误")
-    proc = sp.run(["ps", "-p", str(pid), "-o", "command="], capture_output=True, text=True, check=False)
+    proc = sp.run(
+        ["ps", "-p", str(pid), "-o", "command="],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
     expected = {
         "wk": (str(WK),),
         "bge": (str(DIR / "lab_embed.py"),),
         # Allow stopping the previous release's process on the first upgrade.
         "visitor": (str(PORTAL), str(DIR / "lab_visitor.py")),
     }[name]
-    return pid if proc.returncode == 0 and any(x in proc.stdout for x in expected) else None
+    return (
+        pid
+        if proc.returncode == 0 and any(x in proc.stdout for x in expected)
+        else None
+    )
 
 
 def stop_service(name):
@@ -132,12 +152,20 @@ def spawn(name, command, port, **extra):
         except OSError as e:
             raise RuntimeError(f"本机端口 {port} 已被占用，不覆盖现有服务。") from e
     env = {
-        k: v for k, v in os.environ.items() if k in ("HOME", "PATH", "LANG", "TMPDIR", "LC_ALL", "TMP", "TZ")
+        k: v
+        for k, v in os.environ.items()
+        if k in ("HOME", "PATH", "LANG", "TMPDIR", "LC_ALL", "TMP", "TZ")
     }
     env.update(extra)
     with open(LOG / (name + "-active.log"), "ab") as log:
         p = sp.Popen(
-            command, cwd=ROOT, start_new_session=True, stdout=log, stderr=sp.STDOUT, stdin=sp.DEVNULL, env=env
+            command,
+            cwd=ROOT,
+            start_new_session=True,
+            stdout=log,
+            stderr=sp.STDOUT,
+            stdin=sp.DEVNULL,
+            env=env,
         )
     write_private(RUN / (name + ".pid"), str(p.pid))
 
@@ -146,7 +174,9 @@ def build(force=False):
     go = shutil.which("go")
     if not go and sys.platform == "darwin" and platform.machine() == "arm64":
         candidates = sorted(
-            (Path.home() / "go/pkg/mod/golang.org").glob("toolchain@v0.0.1-go1.26.*.darwin-arm64/bin/go"),
+            (Path.home() / "go/pkg/mod/golang.org").glob(
+                "toolchain@v0.0.1-go1.26.*.darwin-arm64/bin/go"
+            ),
             key=lambda x: len(str(x)),
             reverse=True,
         )
@@ -155,11 +185,19 @@ def build(force=False):
     if force or not WK.exists() or not PORTAL.exists():
         if not go:
             raise RuntimeError("需要 Go 1.26+ 与 C 编译器")
-        env = dict(os.environ, CGO_ENABLED="1", CGO_CFLAGS="-Wno-deprecated-declarations", GOMAXPROCS="4")
+        env = dict(
+            os.environ,
+            CGO_ENABLED="1",
+            CGO_CFLAGS="-Wno-deprecated-declarations",
+            GOMAXPROCS="4",
+        )
         if sys.platform == "darwin":
             env["CGO_LDFLAGS"] = "-Wl,-no_warn_duplicate_libraries"
         if (HOME / "cache/gomod").exists():
-            env.update(GOMODCACHE=str(HOME / "cache/gomod"), GOCACHE=str(HOME / "cache/gobuild"))
+            env.update(
+                GOMODCACHE=str(HOME / "cache/gomod"),
+                GOCACHE=str(HOME / "cache/gobuild"),
+            )
         dest = WK.with_suffix(".next")
         run(
             [
@@ -184,10 +222,16 @@ def build(force=False):
         )
         portal_build.replace(PORTAL)
         dest.replace(WK)
-    if force or not (WEB / "index.html").exists() or not (WEB / "product-ready.txt").exists():
+    if (
+        force
+        or not (WEB / "index.html").exists()
+        or not (WEB / "product-ready.txt").exists()
+    ):
         if not shutil.which("npm"):
             raise RuntimeError("需要 Node.js 22.16+ 和 npm")
-        lock = hashlib.sha256((WEB.parent / "package-lock.json").read_bytes()).hexdigest()
+        lock = hashlib.sha256(
+            (WEB.parent / "package-lock.json").read_bytes()
+        ).hexdigest()
         stamp = WEB.parent / "node_modules/.isle-deps"
         if (
             not (WEB.parent / "node_modules/.bin/vite").exists()
@@ -202,10 +246,16 @@ def build(force=False):
             write_private(stamp, lock)
         # Never let a failed build empty the currently served web directory.
         # Keep all renames on the same volume, including the rollback path.
-        with tempfile.TemporaryDirectory(prefix=".wk-build-", dir=WEB.parent) as staging:
+        with tempfile.TemporaryDirectory(
+            prefix=".wk-build-", dir=WEB.parent
+        ) as staging:
             new = Path(staging) / "dist"
             old = Path(staging) / "previous"
-            run(["npm", "run", "build", "--", "--outDir", str(new)], "frontend-build", cwd=WEB.parent)
+            run(
+                ["npm", "run", "build", "--", "--outDir", str(new)],
+                "frontend-build",
+                cwd=WEB.parent,
+            )
             if not (new / "index.html").is_file() or not (new / "assets").is_dir():
                 raise RuntimeError("前端构建不完整，保留原有页面。")
             (new / "product-ready.txt").write_text("ready")
@@ -326,7 +376,10 @@ def seed_weknora(seed):
     ids = provision(operation)
     reader = lab_user("second")
     if not any(x["tenant_id"] == tenant for x in reader["memberships"]):
-        operation("tenants/" + str(tenant) + "/members", {"email": reader["user"]["email"], "role": "viewer"})
+        operation(
+            "tenants/" + str(tenant) + "/members",
+            {"email": reader["user"]["email"], "role": "viewer"},
+        )
     channels = seed["channels"]
     bindings = []
     for i, user in enumerate(seed["agents"]):
@@ -367,9 +420,13 @@ def seed_weknora(seed):
     write_private(RUN / "site.json", {"website_token": channels[0]["website_token"]})
     for _ in range(30):
         info = [
-            operation("knowledge-bases/" + k + "/knowledge?page=1&page_size=50")["data"] for k in ids.values()
+            operation("knowledge-bases/" + k + "/knowledge?page=1&page_size=50")["data"]
+            for k in ids.values()
         ]
-        if all(rows and all(d["parse_status"] == "completed" for d in rows) for rows in info):
+        if all(
+            rows and all(d["parse_status"] == "completed" for d in rows)
+            for rows in info
+        ):
             write_private(RUN / "lab-ready", "ready")
             return
         time.sleep(1)
@@ -384,7 +441,10 @@ def prepare_snippets():
     if marker.exists():
         return
     doc = json.loads(path.read_text())
-    codes = {"outdoor": ["outdoor-size", "outdoor-exchange"], "light": ["light-package", "light-exchange"]}
+    codes = {
+        "outdoor": ["outdoor-size", "outdoor-exchange"],
+        "light": ["light-package", "light-exchange"],
+    }
     if {item["id"] for item in doc["bindings"]} != set(codes) or not all(
         item["base_url"] == CW_URL for item in doc["bindings"]
     ):
@@ -419,7 +479,9 @@ def start():
             timeout=20,
         )
         if volumes.stdout.strip():
-            raise RuntimeError("已存在本机 Chatwoot 测试数据卷，请使用原来的 WK_SUPPORT_HOME，避免覆盖配置。")
+            raise RuntimeError(
+                "已存在本机 Chatwoot 测试数据卷，请使用原来的 WK_SUPPORT_HOME，避免覆盖配置。"
+            )
         write_private(
             STACK,
             "".join(
@@ -459,7 +521,12 @@ def start():
     prepare_model()
     new = not (RUN / "lab-ready").exists()
     if new:
-        run(compose("run", "--rm", "rails", "bundle", "exec", "rails", "db:chatwoot_prepare"), "ce-migrate")
+        run(
+            compose(
+                "run", "--rm", "rails", "bundle", "exec", "rails", "db:chatwoot_prepare"
+            ),
+            "ce-migrate",
+        )
     run(compose("up", "-d", "rails", "worker"), "ce-up")
     wait(CW_URL + "/api", 120)
     spawn("wk", [str(WK)], 18185, ENV_FILE=str(ENV))
@@ -483,10 +550,13 @@ def start():
             None,
         )
         if p.returncode or not raw:
-            raise RuntimeError("测试数据初始化失败；检查本机 Chatwoot 数据库和 Rails 版本")
+            raise RuntimeError(
+                "测试数据初始化失败；检查本机 Chatwoot 数据库和 Rails 版本"
+            )
         seed_weknora(json.loads(raw))
     prepare_snippets()
     prepare_amazon(RUN, DIR, CW_URL, compose, write_private)
+    prepare_merchant_demo(RUN, CW_URL, lab_user, api, write_private)
     prepare_handoffs(RUN, CW_URL, lab_user, api, write_private)
     prepare_shared_policy(RUN, CW_URL, lab_user, api, write_private)
     if not PORTAL_CONFIG.exists():
@@ -527,7 +597,17 @@ def status():
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "action", choices=["start", "stop", "status", "build", "account", "verify", "restart"]
+        "action",
+        choices=[
+            "start",
+            "stop",
+            "status",
+            "build",
+            "account",
+            "verify",
+            "verify-mail",
+            "restart",
+        ],
     )
     args = parser.parse_args()
     for p in (RUN, TOOLS, LOG, RUN / "files"):
@@ -540,10 +620,32 @@ def main():
         for name in ("operator", "second"):
             u = json.loads((RUN / (name + ".json")).read_text())
             print(
-                "主坐席" if name == "operator" else "只读坐席（需切换到主坐席工作空间）",
+                "主坐席"
+                if name == "operator"
+                else "只读坐席（需切换到主坐席工作空间）",
                 u["email"],
                 u["password"],
             )
+        return
+    if args.action == "verify-mail":
+        if not (RUN / "amazon-demo-ready").exists():
+            raise RuntimeError("请先初始化本机模拟邮件收件箱。")
+        result = sp.run(
+            compose("exec", "-T", "rails", "bundle", "exec", "rails", "runner", "-"),
+            input=(DIR / "verify_inbound.rb").read_bytes(),
+            capture_output=True,
+            timeout=180,
+            check=False,
+        )
+        checks = [
+            line
+            for line in result.stdout.decode(errors="replace").splitlines()
+            if line.startswith("ISLE_MAIL_PASS:")
+        ]
+        for line in checks:
+            print("PASS:", line.partition(":")[2])
+        if result.returncode or len(checks) != 13:
+            raise RuntimeError("模拟邮件验收失败；请核对本机 CE 版本和两个演示收件箱。")
         return
     if args.action == "verify":
         from verify import verify

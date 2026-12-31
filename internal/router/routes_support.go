@@ -16,6 +16,10 @@ import (
 	"github.com/sirupsen/logrus"
 )
 
+// Amazon's login and final redirect cannot attach workspace bearer headers.
+// They set only an encrypted one-use envelope; completion still requires login.
+func registerMerchantReturns(r *gin.Engine) { support.RegisterAmazonReturns(r) }
+
 // WeKnora workspace and Chatwoot account must both authorize each request.
 // Never enable this route for machine principals or shared-resource grants.
 func registerSupportRoutes(v1 *gin.RouterGroup, p RouterParams, g *rbacGuards) {

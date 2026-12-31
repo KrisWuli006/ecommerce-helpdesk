@@ -82,3 +82,7 @@ miniprogram/project.private.config.json
 
 # Per-seller SP-API grants must stay in the private configuration volume.
 *.amazon.json
+
+# Merchant application data is provisioned outside the checkout.
+isle-amazon-oauth.json
+isle-amazon-grant.key

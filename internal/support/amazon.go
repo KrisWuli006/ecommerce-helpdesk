@@ -55,10 +55,15 @@ func (a *API) amazonOrder(c *gin.Context, s *session, id int64) error {
 	case "missing":
 		return fail(422, "AMAZON_NO_ORDER")
 	}
-	summary, err := a.orders.Lookup(ctx, s.grant.TenantID, a.path, *store, page.candidate)
+	var summary amazon.Summary
+	if store.Mode == amazon.ModeOAuth {
+		summary, err = a.delegatedOrder(ctx, s, page.candidate)
+	} else {
+		summary, err = a.orders.Lookup(ctx, s.grant.TenantID, a.path, *store, page.candidate)
+	}
 	if err != nil {
 		switch {
-		case errors.Is(err, amazon.ErrConfig), errors.Is(err, amazon.ErrAccess):
+		case errors.Is(err, amazon.ErrRevoked), errors.Is(err, amazon.ErrConfig), errors.Is(err, amazon.ErrAccess):
 			return fail(503, "AMAZON_GRANT_REQUIRED")
 		case errors.Is(err, amazon.ErrMismatch), errors.Is(err, amazon.ErrScope):
 			return fail(422, "AMAZON_ORDER_NOT_VERIFIED")

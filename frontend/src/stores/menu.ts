@@ -76,20 +76,33 @@ export const useMenuStore = defineStore('menuStore', () => {
   )
 
   const supportVisible = ref(false)
-  const amazonVisible = ref(false)
+  const hasAmazonInbox=ref(false)
+  const merchantVisible=ref(false)
+  const amazonVisible=computed(()=>hasAmazonInbox.value||merchantVisible.value)
+  let visibilityRequest:AbortController|undefined
+  function refreshSupportAccess(){
+    visibilityRequest?.abort()
+    const ctrl=(visibilityRequest=new AbortController())
+    void supportAPI.connections(ctrl.signal).then(rows=>{
+      if(!ctrl.signal.aborted)merchantVisible.value=rows.length>0
+    }).catch(()=>{if(!ctrl.signal.aborted)merchantVisible.value=false})
+    void supportAPI.bindings(ctrl.signal).then(rows=>{
+      if(!ctrl.signal.aborted){
+        supportVisible.value=rows.length>0
+        hasAmazonInbox.value=rows.some(item=>!!item.amazon)
+      }
+    }).catch(()=>{
+      if(!ctrl.signal.aborted){supportVisible.value=false;hasAmazonInbox.value=false}
+    })
+  }
   const auth = useAuthStore()
   watch(() => [auth.user?.id, auth.effectiveTenantId, auth.isLoggedIn] as const, ([user, tenant, loggedIn], _, cleanup) => {
     supportVisible.value = false
-    amazonVisible.value = false
+    hasAmazonInbox.value = false
+    merchantVisible.value=false
     if (!loggedIn || !user || !tenant) return
-    const ctrl = new AbortController()
-    cleanup(() => ctrl.abort())
-    void supportAPI.bindings(ctrl.signal).then(rows => {
-      if (!ctrl.signal.aborted) {
-        supportVisible.value = rows.length > 0
-        amazonVisible.value = rows.some(item => !!item.amazon)
-      }
-    }).catch(() => { /* Integration is optional; never block native navigation. */ })
+    refreshSupportAccess()
+    cleanup(() => visibilityRequest?.abort())
   }, { immediate: true })
 
   const liteHiddenPaths = new Set(['logout', 'organizations'])
@@ -182,6 +195,8 @@ export const useMenuStore = defineStore('menuStore', () => {
     visibleMenuArr,
     supportVisible,
     amazonVisible,
+    merchantVisible,
+    refreshSupportAccess,
     isFirstSession,
     firstQuery,
     firstMentionedItems,

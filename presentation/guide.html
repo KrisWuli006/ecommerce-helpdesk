@@ -18,6 +18,7 @@
         <a href="./" data-en="Overview">产品介绍</a>
         <a href="./amazon-seller-support/" data-en="Amazon sellers">亚马逊多店</a>
         <a href="./case-memory/" data-en="Case memory">双图记忆</a>
+        <a href="./amazon-seller-authorization/" data-en="Seller access">商家授权</a>
       </div>
       <div class="end">
         <a id="lang" href="./en/" hreflang="en" lang="en" aria-label="English">EN</a>
@@ -53,7 +54,18 @@
         </div>
         <div class="mail-view">
           <div class="line"><strong id="shop-title"></strong><span id="shop-site"></span></div>
+          <div class="route-band">
+            <span data-en="Buyer Messages">买家消息</span><span>→</span>
+            <code id="route-address"></code><span>→</span>
+            <b id="route-thread"></b>
+          </div>
           <p class="mail-quote" id="buyer"></p>
+          <div class="mail-quote" id="buyer-followup" hidden></div>
+          <div class="route-test">
+            <button type="button" id="follow" data-en="Simulate a follow-up">模拟买家追问</button>
+            <button type="button" id="duplicate" data-en="Replay this email">重复投递同封邮件</button>
+            <output id="trace" aria-live="polite"></output>
+          </div>
           <div class="order-band">
             <span id="order" aria-live="polite"></span>
             <button id="verify" type="button" class="secondary" data-en="Check sample order">核对模拟订单</button>
@@ -118,6 +130,8 @@
         <h2 data-en="How to connect Amazon buyer messages">怎样接入亚马逊买家消息</h2>
         <h3 data-en="1. Route by mailbox, not buyer name.">1. 用收件地址区分店铺，别用买家姓名。</h3>
         <p data-en="Give each authorized seller and marketplace a dedicated email inbox. Deliver a test message, confirm that exactly one inbox receives it, and restrict agent access to that inbox and its knowledge base.">每个卖家和站点用一个已核实的邮件收件箱。投递测试邮件，确认只进目标店，再将坐席和本店知识库绑定。邮箱实际收到的消息不等于卖家平台全部历史。</p>
+        <p data-en="In Seller Central select the correct marketplace, then Settings → Notification Preferences → Messaging → Buyer Messages. Add the address for that store. Connect it to one helpdesk inbox by either forwarding or IMAP. Keep delivery failures and system alerts separate.">选对卖家与国家，在 Seller Central 的「设置 → 通知首选项 → 消息 → 买家消息」添加本店专属地址。通过 IMAP 或转发接入一个客服收件箱。投递失败和普通订单通知建议单独处理。</p>
+        <p data-en="Send a test email to verify the mailbox route, then compare the next actual inquiry to Seller Central. A repeated message ID within one inbox should not create a second ticket. Replies normally refer to earlier messages using In-Reply-To or References.">先发普通测试邮件查通路，再用下一条真实买家咨询对照卖家平台。同一收件箱重复收到相同 Message-ID 时不应多建工单；追问通过 In-Reply-To 或 References 回到原会话。若没有这些头字段，不要只按主题合并。</p>
         <h3 data-en="2. Check one order on demand.">2. 核对一笔订单，不批量拉取买家信息。</h3>
         <p data-en="The optional SP-API Orders adapter uses a server-held seller grant and a unique order number from recent incoming mail. If there are several candidates or a marketplace mismatch, the agent checks Seller Central instead.">可选的 SP-API 订单适配器使用服务端卖家授权，从最近公开来信取唯一订单号。匹配后仅显示尾号、履约、数量和 ASIN。候选有歧义或市场不符时，回卖家平台核实。</p>
         <h3 data-en="3. A copied draft is not a sent reply.">3. 复制草稿不等于已经回复。</h3>
@@ -129,6 +143,8 @@
       <aside class="next-guide">
         <div class="section-label">NEXT　/　03</div>
         <a href="./case-memory/"><img loading="lazy" src="./showcase/case-process.png" alt="客服双图记忆" width="1512" height="972"><strong data-en="Try case memory →">试试双图交接 →</strong></a>
+        <a href="https://github.com/KrisWuli006/ecommerce-helpdesk/blob/main/docs/isle/amazon-message-ingestion.md" data-en="How buyer mail is ingested (Chinese) ↗">收件原理与 13 项验证 ↗</a>
+        <a href="./amazon-seller-authorization/" data-en="Try granting agent access →">试用商家授权与分配客服 →</a>
         <a href="https://github.com/KrisWuli006/ecommerce-helpdesk/blob/main/README-Amazon.zh-CN.md" data-en="Setup and seller access ↗">接入教程与授权说明 ↗</a>
         <a href="https://github.com/KrisWuli006/ecommerce-helpdesk/blob/main/deploy/chatwoot/bindings.amazon.example.json" data-en="Two-store configuration ↗">两店示例配置 ↗</a>
       </aside>

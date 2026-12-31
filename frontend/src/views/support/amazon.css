@@ -217,10 +217,9 @@
 }
 .az-grid {
   display: grid;
-  grid-template-columns: minmax(240px, 1.65fr) minmax(145px, 1fr) minmax(86px, 0.6fr) minmax(
-      130px,
-      0.77fr
-    ) 20px;
+  grid-template-columns:
+    minmax(240px, 1.65fr) minmax(145px, 1fr) minmax(86px, 0.6fr) minmax(130px, 0.77fr)
+    20px;
   gap: 16px;
   align-items: center;
   padding: 16px 19px;
@@ -490,10 +489,9 @@
     padding: 21px 20px;
   }
   .az-grid {
-    grid-template-columns: minmax(178px, 1.5fr) minmax(120px, 0.9fr) minmax(74px, 0.6fr) minmax(
-        109px,
-        0.85fr
-      ) 16px;
+    grid-template-columns:
+      minmax(178px, 1.5fr) minmax(120px, 0.9fr) minmax(74px, 0.6fr) minmax(109px, 0.85fr)
+      16px;
     gap: 10px;
   }
 }
@@ -663,5 +661,20 @@
   }
   .az-grid {
     gap: 7px;
+  }
+}
+
+.az-page .az-access,
+.amz-page .az-access {
+  color: var(--isle-strong);
+  border-color: color-mix(in srgb, var(--isle-strong) 26%, var(--isle-border));
+  background: var(--isle-selected);
+}
+.az-empty .az-outline {
+  margin: 12px auto;
+}
+@media (max-width: 660px) {
+  .az-buttons:has(.az-access) .az-to-queue {
+    display: none;
   }
 }

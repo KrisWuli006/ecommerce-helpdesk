@@ -18,7 +18,7 @@
         <a href="#try" data-en="Try it">双店体验</a>
         <a href="./amazon-seller-support/" data-en="Amazon sellers">亚马逊多店</a>
         <a href="./case-memory/" data-en="Case memory">双图记忆</a>
-        <a href="#tour" data-en="Tour">功能导览</a>
+        <a href="./amazon-seller-authorization/" data-en="Seller access">商家授权</a>
         <a href="#start" data-en="Quick start">快速启动</a>
       </div>
       <div class="end">
@@ -30,7 +30,7 @@
   <main id="home">
     <div class="hero">
       <section class="wrap intro">
-        <div class="kicker"><i></i><span data-en="ISLE DESK  /  OPEN SOURCE  ·  2.2">澄屿　/　可私有部署　·　2.2</span></div>
+        <div class="kicker"><i></i><span data-en="ISLE DESK  /  OPEN SOURCE  ·  2.3">澄屿　/　可私有部署　·　2.3</span></div>
         <h1><span data-en="Open-source ecommerce helpdesk">开源电商客服系统</span><span class="tint" data-en="One inbox. The right store’s policy.">一个收件箱，分店查政策。</span></h1>
         <p data-en="Manage website conversations and Amazon buyer emails. Check the store’s policy, recover unfinished work and review the draft before replying.">集中处理网站咨询和亚马逊买家邮件。按店铺查原文，换班后接着核对，不必让顾客从头再讲一遍。</p>
         <div class="ctas">
@@ -38,6 +38,7 @@
           <a class="secondary" href="#start" data-en="Run locally">本机部署</a>
         </div>
         <div class="feature-links">
+          <a href="./amazon-seller-authorization/" data-en="Try seller access →">体验商家授权 →</a>
           <a href="./amazon-seller-support/" data-en="Try two Amazon stores →">模拟管理美英两店 →</a>
           <a href="./case-memory/" data-en="Explore a handoff →">体验双图交接 →</a>
         </div>
@@ -109,7 +110,7 @@
       <h2 data-en="From first message to read receipt.">从第一条来信，到对方已读。</h2>
       <div id="tabs" role="group" aria-label="功能导览 / Product tour"></div>
       <div class="gallery">
-        <div class="art"><button class="picture" type="button" data-full aria-label="放大截图 / Enlarge"><img id="frame" src="./showcase/amazon-queue.png" alt="跨店客服队列" loading="lazy" width="1512" height="920"></button></div>
+        <div class="art"><button class="picture" type="button" data-full aria-label="放大截图 / Enlarge"><img id="frame" src="./showcase/amazon-access.png" alt="店铺授权与客服委托" loading="lazy" width="1512" height="1340"></button></div>
         <div class="panel">
           <div id="counter"></div>
           <h3 id="screen"></h3>
@@ -140,6 +141,7 @@ python3 -B deploy/chatwoot/lab.py account</code></pre>
       </div>
       <p class="lead" data-en="The local lab also includes two synthetic Amazon inboxes. The demo has no live seller credentials or outbound email.">本地环境还会生成美国、英国两个模拟邮件收件箱。不需要真实卖家凭据，示例不会对外发信。</p>
       <div class="docs">
+        <a href="https://github.com/KrisWuli006/ecommerce-helpdesk/blob/main/README-Seller-Access.zh-CN.md" data-en="Merchant setup ↗">商家授权配置 ↗</a>
         <a class="download-demo" href="./isle-desk-demo.zip" download data-en="Download the interactive demo ↓">下载离线交互版 ↓</a>
         <a href="https://github.com/KrisWuli006/ecommerce-helpdesk/blob/main/deploy/chatwoot/README.md" data-en="Deployment guide ↗">部署与绑定 ↗</a>
         <a href="https://github.com/KrisWuli006/ecommerce-helpdesk/blob/main/docs/isle/verification.md" data-en="Test report ↗">验收记录 ↗</a>

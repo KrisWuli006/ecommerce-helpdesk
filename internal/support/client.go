@@ -40,7 +40,13 @@ type client struct {
 	http    *http.Client
 	checked sync.Map
 }
+type inboundFlags struct {
+	IMAP                *bool `json:"imap_enabled"`
+	NeedsRenewal        bool  `json:"reauthorization_required"`
+	ForwardingAvailable bool  `json:"forwarding_enabled"`
+}
 type session struct {
+	mail inboundFlags
 	*client
 	grant Grant
 	token string
@@ -162,6 +168,7 @@ func (s *session) verify(ctx context.Context, force bool) error {
 			ID      int64  `json:"id"`
 			Channel string `json:"channel_type"`
 			Email   string `json:"email"`
+			inboundFlags
 		} `json:"payload"`
 	}
 	if err := s.call(ctx, s.accountURL()+"/inboxes", nil, &inboxes); err != nil {
@@ -170,6 +177,7 @@ func (s *session) verify(ctx context.Context, force bool) error {
 	for _, i := range inboxes.Payload {
 		if i.ID == g.InboxID {
 			if g.Amazon != nil {
+				s.mail = i.inboundFlags
 				if i.Channel != "Channel::Email" || !strings.EqualFold(i.Email, g.Amazon.Mailbox) {
 					return denied
 				}
@@ -356,7 +364,7 @@ func (s *session) project(c upstreamChat) (Chat, error) {
 	if last == 0 && template == 0 {
 		fallback = c.LastActivity
 	}
-	version, _ := json.Marshal([]any{g.ID, g.TenantID, g.BaseURL, g.AccountID, g.InboxID, g.KnowledgeBases, g.AgentID, g.Reply, g.Manage, g.Amazon, g.AmazonReview, c.ID, c.Status, c.CanReply, c.Meta.Assignee.ID, c.Meta.AssigneeType, fallback, template, last, preview})
+	version, _ := json.Marshal([]any{g.ID, g.TenantID, g.BaseURL, g.AccountID, g.InboxID, g.KnowledgeBases, g.AgentID, g.Reply, g.Manage, g.Amazon, g.AmazonReview, g.DelegationVersion, c.ID, c.Status, c.CanReply, c.Meta.Assignee.ID, c.Meta.AssigneeType, fallback, template, last, preview})
 	revision := fmt.Sprintf("%x", sha256.Sum256(version))
 	return Chat{ID: c.ID, Customer: clip(c.Meta.Sender.Name, 80), Channel: strings.TrimPrefix(c.Meta.Channel, "Channel::"), Assignee: clip(c.Meta.Assignee.Name, 80), Mine: mine,
 		Unassigned: unassigned, Status: c.Status, Preview: clip(preview, 110), LastActivity: c.LastActivity, WaitingSince: c.WaitingSince, Labels: c.Labels,

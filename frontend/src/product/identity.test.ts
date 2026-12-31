@@ -2,13 +2,22 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { inboxDestination, localizeProduct, product } from './identity.ts'
 test('only exact local support links can be restored after authentication', () => {
-  for (const path of ['/platform/amazon', '/platform/support', '/platform/support/shop-a', '/platform/support/shop_a/12']) {
+  for (const path of [
+    '/platform/amazon',
+    '/platform/amazon/connections',
+    '/platform/amazon/connections/return',
+    '/platform/support',
+    '/platform/support/shop-a',
+    '/platform/support/shop_a/12',
+  ]) {
     assert.equal(inboxDestination(path), path)
   }
   for (const path of [
     'https://example.org',
     '//example.org',
     '/platform/amazon/other',
+    '/platform/amazon/connections/return?next=https://example.org',
+    '/platform/amazon/connections/attacker',
     '/platform/amazon?store=unknown',
     '/platform/support/../x',
     '/platform/support/4/0',

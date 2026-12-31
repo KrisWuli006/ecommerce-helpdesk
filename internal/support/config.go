@@ -35,6 +35,7 @@ type Binding struct {
 	Disabled       bool          `json:"disabled"`
 }
 type Member struct {
+	DisplayName  string `json:"display_name,omitempty"`
 	AmazonReview bool   `json:"amazon_review,omitempty"`
 	UserID       string `json:"user_id"`
 	AgentID      int64  `json:"agent_id"`
@@ -50,6 +51,7 @@ type Actor struct {
 }
 
 type Grant struct {
+	DelegationVersion string
 	Binding
 	Member
 	Actor Actor
@@ -116,7 +118,7 @@ func loadConfig(path string) (Config, error) {
 		}
 		keys[endpoint] = true
 		if a := b.Amazon; a != nil {
-			if a.Validate(b.BaseURL) != nil {
+			if a.Validate(b.BaseURL) != nil || a.Authorizer != "" && !slug.MatchString(a.Authorizer) {
 				return Config{}, errInvalid
 			}
 			storeID := "amazon:" + a.SellerID + ":" + a.MarketplaceID
@@ -140,6 +142,9 @@ func loadConfig(path string) (Config, error) {
 		agents := map[int64]bool{}
 		users := map[string]bool{}
 		for _, m := range b.Members {
+			if len(m.DisplayName) > 90 || strings.ContainsAny(m.DisplayName, "\n\r\x00") {
+				return Config{}, errInvalid
+			}
 			if b.Amazon != nil && m.Reply || b.Amazon == nil && m.AmazonReview {
 				return Config{}, errInvalid
 			}

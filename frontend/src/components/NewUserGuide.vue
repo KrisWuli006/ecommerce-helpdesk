@@ -102,7 +102,7 @@ const handleOpenEvent = () => {
 
 const scheduleAutoGuide = () => {
   if (openTimer) clearTimeout(openTimer)
-  if (route.name === 'supportInbox' || route.name === 'amazonDesk') return
+  if (route.name === 'supportInbox' || route.name === 'amazonDesk' || route.name === 'amazonConnections') return
   openTimer = null
   if (active.value || isGlobalUserGuideDone()) return
 

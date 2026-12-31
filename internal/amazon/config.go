@@ -23,9 +23,11 @@ const (
 	ModeDemo  = "demo"
 	ModeInbox = "inbox"
 	ModeLive  = "sp-api"
+	ModeOAuth = "oauth"
 )
 
 type Store struct {
+	Authorizer      string `json:"authorizer_user_id,omitempty"`
 	SellerID        string `json:"seller_id"`
 	MarketplaceID   string `json:"marketplace_id"`
 	Mailbox         string `json:"mailbox"`
@@ -61,6 +63,7 @@ var markets = map[string]marketplace{
 }
 var (
 	ErrConfig      = errors.New("amazon configuration invalid")
+	ErrRevoked     = errors.New("amazon grant no longer valid")
 	ErrAccess      = errors.New("amazon authorization unavailable")
 	ErrScope       = errors.New("amazon order outside bound marketplace")
 	ErrOffline     = errors.New("amazon temporarily unavailable")
@@ -81,7 +84,7 @@ func (s *Store) View() *View {
 		v.ResponseHours = 24
 	}
 	if s.Mode != ModeDemo {
-		v.Portal = "https://sellercentral." + m.domain + "/messaging/inbox"
+		v.Portal = s.SellerCentral() + "/messaging/inbox"
 	}
 	return v
 }
@@ -93,7 +96,14 @@ func (s Store) Validate(inboxOrigin string) error {
 		len(s.Mailbox) > 254 || strings.ToLower(s.Mailbox) != s.Mailbox || s.ResponseHours < 0 || s.ResponseHours > 72 {
 		return ErrConfig
 	}
+	if s.Mode != ModeOAuth && s.Mode != ModeDemo && s.Authorizer != "" {
+		return ErrConfig
+	}
 	switch s.Mode {
+	case ModeOAuth:
+		if s.Authorizer == "" || strings.HasPrefix(s.SellerID, "DEMO_") || s.CredentialsFile != "" {
+			return ErrConfig
+		}
 	case ModeDemo:
 		u, err := url.Parse(inboxOrigin)
 		if err != nil || !(net.ParseIP(u.Hostname()).IsLoopback() || u.Hostname() == "localhost") ||

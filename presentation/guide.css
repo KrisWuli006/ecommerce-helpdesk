@@ -687,3 +687,185 @@ html[lang='zh-CN'] .page-heading p {
     flex: none;
   }
 }
+
+.consent-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  padding: 4px 22px 22px;
+}
+.consent-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 21px;
+  min-width: 0;
+}
+.consent-card .section-label {
+  font-size: 11px;
+  margin: 0;
+}
+.consent-card h2 {
+  font-size: 20px;
+  margin: 0;
+}
+.consent-card p {
+  font-size: 14px;
+  color: #536484;
+  line-height: 1.8;
+  margin: 0 0 auto;
+}
+.access-box {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 5px;
+  min-height: 90px;
+  padding: 12px 14px;
+  background: #f3f6fd;
+  border-radius: 12px;
+  color: #283c6d;
+  font-size: 14px;
+}
+.access-box span {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.access-box label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.access-box input {
+  width: 16px;
+  height: 16px;
+  accent-color: #4058d9;
+}
+.access-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.access-controls button,
+.consent-card .primary {
+  font-size: 14px;
+  min-height: 44px;
+}
+.access-controls #unlink {
+  color: #9a3d27;
+}
+.access-status {
+  padding: 5px 12px;
+  border-radius: 99px;
+  background: #eef2fd;
+  color: #415ca7;
+  font-weight: 600;
+}
+.access-status.live {
+  color: #12654d;
+  background: #e2f7ed;
+}
+@media (max-width: 990px) {
+  .consent-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .consent-card {
+    padding: 16px;
+    gap: 8px;
+  }
+  .consent-card p {
+    margin-bottom: 3px;
+  }
+  .access-box {
+    min-height: 66px;
+  }
+  .consent-card .primary {
+    align-self: start;
+  }
+  .access-controls {
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 680px) {
+  .consent-grid {
+    padding: 0 12px 14px;
+  }
+  .consent-card h2 {
+    font-size: 17px;
+  }
+  .consent-card p {
+    font-size: 13px;
+  }
+  .consent-card .primary {
+    align-self: stretch;
+  }
+  .access-status {
+    font-size: 12px;
+  }
+  .access-box label {
+    padding-block: 3px;
+  }
+}
+
+.route-band,
+.route-test {
+  display: flex;
+  gap: 7px 11px;
+  align-items: center;
+  flex-wrap: wrap;
+  color: #536583;
+  font-size: 13px;
+}
+.route-band {
+  margin: 10px 0 8px;
+}
+.route-band b {
+  color: #12654d;
+}
+.route-band code {
+  font-size: 13px;
+  color: #354f9a;
+  overflow-wrap: anywhere;
+}
+.route-test {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 12px;
+  margin-bottom: 13px;
+}
+.route-test button {
+  border: 1px solid #cdd9f2;
+  border-radius: 8px;
+  padding: 5px 9px;
+  color: #354f9a;
+  background: #fff;
+}
+.route-test button:hover:not(:disabled) {
+  background: #eff3ff;
+}
+.route-test output {
+  color: #526381;
+  line-height: 1.6;
+}
+#buyer-followup {
+  background: #ecf7f2;
+  color: #134b3c;
+}
+@media (max-width: 600px) {
+  .route-band,
+  .route-band code,
+  .route-test {
+    font-size: 12px;
+  }
+  .route-test button {
+    padding: 6px 8px;
+  }
+  .route-test output {
+    width: 100%;
+  }
+}

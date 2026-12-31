@@ -904,3 +904,23 @@ html[lang='en'] .intro h1 {
     font-size: clamp(29px, 8.7vw, 44px);
   }
 }
+
+@media (max-width: 1050px) {
+  .mast .paths {
+    gap: 14px;
+  }
+  .mast .paths a[href='#start'] {
+    display: none;
+  }
+}
+@media (max-width: 765px) {
+  .mast .paths {
+    display: none;
+  }
+}
+@media (max-width: 530px) {
+  .intro .feature-links {
+    font-size: 12px;
+    gap: 6px 12px;
+  }
+}

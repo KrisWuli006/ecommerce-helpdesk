@@ -115,7 +115,7 @@ func (a *API) localAccess(ctx context.Context, s *session) error {
 	if err != nil {
 		return denied
 	}
-	for _, g := range cfg.grants(actor) {
+	for _, g := range a.allowedSeats(ctx, cfg.grants(actor), s.grant.ID) {
 		if g.ID != s.grant.ID || !reflect.DeepEqual(g, s.grant) {
 			continue
 		}

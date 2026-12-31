@@ -18,7 +18,12 @@ ROOT = Path(__file__).resolve().parents[2]
 SITE = "https://kriswuli006.github.io/ecommerce-helpdesk/"
 REPO = "https://github.com/KrisWuli006/ecommerce-helpdesk"
 LANGS = {"zh-CN": "", "en": "en/"}
-TOPICS = {"": "home", "amazon-seller-support/": "amazon", "case-memory/": "memory"}
+TOPICS = {
+    "": "home",
+    "amazon-seller-support/": "amazon",
+    "case-memory/": "memory",
+    "amazon-seller-authorization/": "consent",
+}
 PAGES = {
     prefix + slug: (slug, lang) for lang, prefix in LANGS.items() for slug in TOPICS
 }
@@ -28,6 +33,7 @@ FILES = {
     "site.js": "presentation/site.js",
     "guide.css": "presentation/guide.css",
     "guide.js": "presentation/guide.js",
+    "consent.js": "presentation/consent.js",
     "coast.svg": "frontend/product/coast.svg",
     "mark.svg": "frontend/product/mark.svg",
     "isle-desk-tour.html": "docs/public/isle-desk-tour.html",
@@ -50,6 +56,7 @@ IMAGES = {
     "operator-phone",
     "quick",
     "amazon-queue",
+    "amazon-access",
     "amazon-order",
     "case-process",
     "case-assets",
@@ -80,6 +87,17 @@ META = {
             "Try a shared inbox for Amazon buyer emails across US and UK stores. Learn how email routing, SP-API order checks and human-reviewed drafts fit together.",
         ),
         "image": "amazon-queue",
+    },
+    "consent": {
+        "zh-CN": (
+            "亚马逊卖家授权与客服委托：SP-API OAuth 登录 | 澄屿",
+            "体验亚马逊店铺授权、核验站点、分配客服和撤销访问。商家本人在 Amazon 登录，无需向坐席提供密码。附授权配置和邮箱接入说明。",
+        ),
+        "en": (
+            "Amazon Seller Authorization & Agent Permissions | Isle Desk",
+            "Try a simulated SP-API grant, verify a store, assign agents and pause access. Learn why Amazon consent, mailbox routing and reply permissions are separate.",
+        ),
+        "image": "amazon-access",
     },
     "memory": {
         "zh-CN": (
@@ -200,7 +218,13 @@ def metadata(slug, lang):
 
 
 def render(path, slug, lang):
-    template = "guide.html" if slug else "index.html"
+    template = (
+        "consent.html"
+        if TOPICS[slug] == "consent"
+        else "guide.html"
+        if slug
+        else "index.html"
+    )
     raw = (ROOT / "presentation" / template).read_text(encoding="utf-8")
     for topic in ("AMAZON", "MEMORY"):
         block = rf"<!-- {topic} -->(.*?)<!-- /{topic} -->"
@@ -227,7 +251,9 @@ def render(path, slug, lang):
             "跨店客服队列": "Multi-store email queue",
             "换货问题的处理图与待办": "Exchange handoff and pending checks",
             "客服网站": "Visitor portal",
+            "店铺授权与客服委托": "Seller authorization and agent access",
             "/README-Amazon.zh-CN.md": "/README-Amazon.md",
+            "/README-Seller-Access.zh-CN.md": "/README-Seller-Access.md",
         }.items():
             raw = raw.replace(original, translation)
 
@@ -318,7 +344,12 @@ def validate(pages):
                 require(
                     tag == "a"
                     and u.scheme == "https"
-                    and u.hostname in ("github.com", "developer-docs.amazon.com"),
+                    and u.hostname
+                    in (
+                        "github.com",
+                        "developer-docs.amazon.com",
+                        "developer-docs.amazon",
+                    ),
                     f"Unexpected dependency: {link}",
                 )
                 continue
@@ -394,8 +425,12 @@ def main():
         "README-Amazon.zh-CN.md",
         "docs/isle/verification.md",
         "docs/isle/search-and-inbox.md",
+        "docs/isle/amazon-message-ingestion.md",
         "docs/isle/SDD-2.1.md",
+        "README-Seller-Access.zh-CN.md",
+        "README-Seller-Access.md",
         "docs/isle/SDD-2.2-dual-graph-memory.md",
+        "docs/isle/SDD-2.3-merchant-consent.md",
         "deploy/chatwoot/README.md",
         "deploy/chatwoot/PORTAL.md",
         "deploy/chatwoot/ACCEPTANCE-2.md",
@@ -403,7 +438,7 @@ def main():
         check_markdown(ROOT / path)
     pages = {path: render(path, slug, lang) for path, (slug, lang) in PAGES.items()}
     validate(pages)
-    for name in ("site.js", "guide.js"):
+    for name in ("site.js", "guide.js", "consent.js"):
         js = (ROOT / FILES[name]).read_text(encoding="utf-8")
         require(
             not re.search(r"\b(fetch|XMLHttpRequest|WebSocket|sendBeacon)\b", js),
@@ -417,7 +452,7 @@ def main():
     )
     slides = re.findall(r"\[\s*'([a-z-]+)',", gallery)
     require(
-        len(slides) == len(set(slides)) == 13 and set(slides) <= IMAGES,
+        len(slides) == len(set(slides)) == 14 and set(slides) <= IMAGES,
         "Invalid tour gallery",
     )
     if args.out:

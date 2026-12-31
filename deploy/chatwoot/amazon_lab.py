@@ -322,3 +322,59 @@ def prepare_shared_policy(run_dir, origin, sign_in, api, write_private):
                 {**edit, "version": state["version"], "revision": state["revision"]},
             )
     write_private(marker, "ready")
+
+
+def prepare_merchant_demo(run_dir, origin, sign_in, api, write_private):
+    """One-time opt-in of the known loopback fixtures, never a live store."""
+    marker = run_dir / "merchant-demo-ready"
+    if marker.exists() or not (run_dir / "amazon-demo-ready").exists():
+        return
+    path = run_dir / "bindings.json"
+    doc = json.loads(path.read_text())
+    targets = {b["id"]: b for b in doc["bindings"] if b.get("amazon")}
+    expected = {
+        "amz-us": ("DEMO_TRAIL", "trail@support.example"),
+        "amz-uk": ("DEMO_LAMP", "lamp@support.example"),
+    }
+    if set(targets) != set(expected):
+        return
+    owner = sign_in("operator", False)
+    tenant = owner["active_tenant"]["id"]
+    uid = owner["user"]["id"]
+    for key, b in targets.items():
+        store = b["amazon"]
+        if (
+            b["base_url"] != origin
+            or b["tenant_id"] != tenant
+            or store["mode"] != "demo"
+            or (store["seller_id"], store["mailbox"]) != expected[key]
+            or len(b["members"]) != 1
+            or b["members"][0]["user_id"] != uid
+            or store.get("authorizer_user_id", uid) != uid
+        ):
+            return
+        store["authorizer_user_id"] = uid
+        b["members"][0].setdefault("display_name", "林一然")
+    write_private(path, doc)
+
+    def connect(suffix="", body=None):
+        return api("support/amazon/connections" + suffix, body, owner["token"], tenant)[
+            "data"
+        ]
+
+    shops = connect()
+    if len(shops) != 2 or not all(
+        s["mode"] == "demo" and s["binding"] in expected for s in shops
+    ):
+        raise RuntimeError("本机店铺授权示例未就绪，请确认已同步构建服务端。")
+    for shop in shops:
+        # Never reconnect or re-enable a store that a human has paused.
+        if shop["version"] != "none":
+            continue
+        base = "/" + shop["binding"] + "/"
+        linked = connect(base + "start", {"version": "none"})["connection"]
+        connect(
+            base + "seats",
+            {"version": linked["version"], "seats": [linked["seats"][0]["key"]]},
+        )
+    write_private(marker, "ready")

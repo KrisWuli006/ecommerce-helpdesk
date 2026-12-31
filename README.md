@@ -2,7 +2,7 @@
 
 维护者：[kris](https://github.com/KrisWuli006) · [English](README.en.md) · [在线演示](https://kriswuli006.github.io/ecommerce-helpdesk/) · [快速启动](#快速启动) · [能力展示](#能力展示) · [上游与许可](#上游与许可)
 
-[亚马逊多店客服演示](https://kriswuli006.github.io/ecommerce-helpdesk/amazon-seller-support/) · [双图交接演示](https://kriswuli006.github.io/ecommerce-helpdesk/case-memory/) · [邮箱与订单接入指南](README-Amazon.zh-CN.md)
+[商家委托演示](https://kriswuli006.github.io/ecommerce-helpdesk/amazon-seller-authorization/) · [亚马逊多店客服演示](https://kriswuli006.github.io/ecommerce-helpdesk/amazon-seller-support/) · [双图交接演示](https://kriswuli006.github.io/ecommerce-helpdesk/case-memory/) · [邮箱与订单接入指南](README-Amazon.zh-CN.md) · [商家授权与客服委托](README-Seller-Access.zh-CN.md)
 
 澄屿是可自托管的多店铺客服工作台。网站聊天和 Amazon 买家邮件共用收件箱入口，客服使用本店知识库（RAG）查证，在换班后恢复待办和政策依据。网站支持人工发送；Amazon 只生成可编辑草稿，由坐席到对应平台确认后回复。
 
@@ -34,6 +34,12 @@
 美国站和英国站的邮件一起排队，按等待时限排序。进入会话后再查该店订单，队列本身不批量查询订单。示例使用真实邮件处理器和虚构订单；实盘需要卖家授权。
 
 ![亚马逊多店铺客服系统：跨站点筛选买家邮件与待处理会话](docs/public/showcase/amazon-queue.png)
+
+商家先在 Amazon 官方页面登录并授权，再回工作台核验店铺和分配坐席。客服不会拿到卖家密码或登录 Cookie。
+
+**买家咨询从哪里来？** 在对应站点的「通知首选项 → 消息 → 买家消息」添加本店专属邮箱。邮件通过 IMAP 或转发进入本店收件箱。授权查单不会同步站内信。打开[收件链路与开源实现](docs/isle/amazon-message-ingestion.md)，或在演示中试试「模拟买家追问」和「重复投递同封邮件」。
+
+![商家授权与客服委托：核验站点后选择负责的坐席](docs/public/showcase/amazon-access.png)
 
 ### 换班之后，哪些条件还没核对？
 
@@ -100,6 +106,9 @@ python3 -B deploy/chatwoot/lab.py account
 ~~~bash
 # 检查本机服务和两店示例，不发送消息
 python3 -B deploy/chatwoot/lab.py verify
+
+# 13 项收件与追问归并检查，使用模拟传输，事务回滚
+python3 -B deploy/chatwoot/lab.py verify-mail
 
 # 停止本项目，保留数据卷、账号和配置
 python3 -B deploy/chatwoot/lab.py stop

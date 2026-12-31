@@ -1,6 +1,6 @@
 # Amazon seller helpdesk for multiple stores
 
-[Isle Desk](README.en.md) · [中文接入教程](README-Amazon.zh-CN.md) · [Try the US and UK inboxes](https://kriswuli006.github.io/ecommerce-helpdesk/en/amazon-seller-support/) · [Handoff demo](https://kriswuli006.github.io/ecommerce-helpdesk/en/case-memory/)
+[Isle Desk](README.en.md) · [中文接入教程](README-Amazon.zh-CN.md) · [Try the US and UK inboxes](https://kriswuli006.github.io/ecommerce-helpdesk/en/amazon-seller-support/) · [Seller authorization](README-Seller-Access.md) · [Handoff demo](https://kriswuli006.github.io/ecommerce-helpdesk/en/case-memory/)
 
 An agent can triage buyer emails across stores without mixing up order checks or return policies. A US jacket exchange and a UK lamp pickup use different inboxes, authorized knowledge bases and seller credentials.
 
@@ -55,4 +55,4 @@ Set `amazon.mode` to `sp-api` and `amazon.credentials_file` to this file name. T
 
 Check one known order per store, verify incoming coverage and deduplication, compare ASINs and fulfillment to Seller Central, then exercise ambiguity, wrong marketplace and revoked access. An order number in an email is not proof of buyer identity. If there is no unique incoming candidate on the latest page, check the seller portal. Confirm any manual reply there before resolving the internal thread. Disabling credentials must not produce a fixture response.
 
-[Amazon samples](https://github.com/amzn/selling-partner-api-samples) · [Order tests](internal/amazon/client_test.go) · [Inbox access tests](internal/support/amazon_test.go) · [Design](docs/isle/SDD-2.1.md)
+[Buyer message ingestion research](docs/isle/amazon-message-ingestion.md) · [Amazon samples](https://github.com/amzn/selling-partner-api-samples) · [Order tests](internal/amazon/client_test.go) · [Inbox access tests](internal/support/amazon_test.go) · [Design](docs/isle/SDD-2.1.md)

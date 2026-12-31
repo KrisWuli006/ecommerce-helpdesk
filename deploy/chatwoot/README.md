@@ -1,6 +1,6 @@
-# 澄屿 · 电商客服工作台 2.2
+# 澄屿 · 电商客服工作台 2.3
 
-[多店邮箱与只读订单](../../README-Amazon.zh-CN.md) · [双图交接与续查](../../docs/isle/SDD-2.2-dual-graph-memory.md) · [双店绑定示例](bindings.amazon.example.json)
+[商家授权与委托](../../README-Seller-Access.zh-CN.md) · [咨询收件原理与验证](../../docs/isle/amazon-message-ingestion.md) · [多店邮箱与只读订单](../../README-Amazon.zh-CN.md) · [双图交接与续查](../../docs/isle/SDD-2.2-dual-graph-memory.md) · [双店绑定示例](bindings.amazon.example.json)
 
 [本轮 SDD 与 GitHub 来源](./ITERATION-2.md) · [本轮实测](./ACCEPTANCE-2.md) · [独立访客服务](./PORTAL.md) · [分店配置](./bindings.example.json)
 
@@ -16,6 +16,7 @@
 python3 -B deploy/chatwoot/lab.py start
 python3 -B deploy/chatwoot/lab.py account
 python3 -B deploy/chatwoot/lab.py verify
+python3 -B deploy/chatwoot/lab.py verify-mail
 # 改了源码：重新构建并重启应用
 python3 -B deploy/chatwoot/lab.py build
 python3 -B deploy/chatwoot/lab.py restart
@@ -35,7 +36,7 @@ python3 -B deploy/chatwoot/lab.py stop
 - 调整 `frontend/product/identity.json` 的中文名、英文名、版本，替换同目录 `mark.svg` 与 `coast.svg`，重建前端和访客二进制即可更改产品身份。浏览器回退图标为 `frontend/public/favicon.ico`；导航系统色在 `frontend/src/assets/theme/isle.css`。许可全文在用户菜单「关于产品」及访客页面底部。管理员页面仍使用真实服务商、协议和配置名称。
 - 客服页 `J` / `K` 切换会话，`R` 聚焦回复，`B` 打开知识侧栏，`?` 查看帮助。正文以外 `/` 搜索队列。回复框行首 `/` 打开常用语，输入关键字、短码或用方向键，Enter 只插入，不自动外发。移动端可点按钮。等待筛选和排序只作用于已加载记录；需要更多请点「加载更多会话」。
 - 查看客户消息时，可选中文字再点「用这句查知识」，核对后手动检索。宽屏能拖动资料栏边界或使用左右方向键调整。知识检索和人工发送无需聊天模型；知识库内的新文件导入、个人问答按实际模型配置启用。全局搜索是当前用户整个工作空间的范围，客服资料栏只查当前店允许的库。
-- 上一版本的台账与上游新增表编号重复，当前迁移 SQLite `63` / PostgreSQL `150` 同时兼容两种既有库。2.2 另用 SQLite `64` / PostgreSQL `151` 增加交接锚点与台账作用域。原始密钥不会被覆盖，客服表不会重复创建。本机升级用同一个 `WK_SUPPORT_HOME` 执行 `build` 再 `restart`；仅 `start` 会复用已有构建。安装前先备份旧库，勿将源码压缩包解压到运行中的项目目录上。
+- 上一版本的台账与上游新增表编号重复，当前迁移 SQLite `63` / PostgreSQL `150` 同时兼容两种既有库。2.3 在 SQLite `66` / PostgreSQL `153` 增加商家连接、授权流程与变更记录。2.2 另用 SQLite `64` / PostgreSQL `151` 增加交接锚点与台账作用域。原始密钥不会被覆盖，客服表不会重复创建。本机升级用同一个 `WK_SUPPORT_HOME` 执行 `build` 再 `restart`；仅 `start` 会复用已有构建。安装前先备份旧库，勿将源码压缩包解压到运行中的项目目录上。
 - 本机脚本只为专用测试账号一次性增加四条按店区分的常用语。`verify` 预期样例中每家店至少有一个当前主坐席可回复的会话。请不要将示例账号和测试渠道当作生产配置。
 
 ## 连接已有环境
@@ -58,6 +59,8 @@ python3 -B deploy/chatwoot/lab.py stop
 | GET | /bindings | 列出本人可用店铺和权限标志，不返回令牌 |
 | GET | /bindings/{绑定ID}/conversations | scope=me/unassigned/all，status=open/resolved，page 从 1 开始 |
 | GET | T 或 T/messages | 会话或公开历史；before 与 after 互斥。最新页/增量分别按 Chatwoot 的 20/100 条接口翻页 |
+| POST | /bindings/{绑定ID}/amazon/inbound | 已获委托的本店管理/核对坐席，抽查最近 3 条 open 会话的最新公开页。传 `{}` 或 `marker`，不返回正文 |
+| GET | /amazon/connections | 指定商家授权人查看预配的收件地址、店铺与席位；[操作接口见 2.3](../../docs/isle/SDD-2.3-merchant-consent.md) |
 | GET | T/memory | 返回当前问题、待办、核验过的政策锚点和最近处理状态，不回放聊天正文 |
 | POST | T/memory | revision + version 双版本校验，只允许本人已接手的可回复或可写草稿会话 |
 | POST | T/memory/recall | 按当前问题、待办检索本店知识，分开返回有效旧依据和新结果 |

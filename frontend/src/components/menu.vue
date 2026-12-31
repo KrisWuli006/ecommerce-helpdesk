@@ -11,7 +11,7 @@
                     <AssistantButton data-guide="assistant-entry" icon-only :icon-size="18" :label="assistantName"
                         :active="assistantStore.visible" @click="assistantStore.toggle()" />
                 </t-tooltip>
-                <t-tooltip v-if="route.name !== 'supportInbox' && route.name !== 'amazonDesk'" placement="bottom">
+                <t-tooltip v-if="route.name !== 'supportInbox' && route.name !== 'amazonDesk' && route.name !== 'amazonConnections'" placement="bottom">
                     <template #content>
                         <span class="cmdk-tip">
                             <span class="cmdk-tip-label">{{ t('menu.search') }}</span>
@@ -121,7 +121,7 @@
             </div>
 
             <!-- 历史会话：按来源筛选后统一按日期分组展示 -->
-            <div class="submenu" v-if="!uiStore.sidebarCollapsed && ((route.name !== 'supportInbox' && route.name !== 'amazonDesk') || hasAnySession)">
+            <div class="submenu" v-if="!uiStore.sidebarCollapsed && ((route.name !== 'supportInbox' && route.name !== 'amazonDesk' && route.name !== 'amazonConnections') || hasAnySession)">
                 <!-- Stable, always-mounted source filter: reserving its row here
                      (instead of embedding it in the first date group, which
                      appears/disappears while a bucket loads) prevents the
@@ -213,7 +213,7 @@
 
         <!-- 下半部分：用户菜单 -->
         <div class="menu_bottom">
-            <button v-if="!uiStore.sidebarCollapsed && (route.name === 'supportInbox' || route.name === 'amazonDesk')" type="button"
+            <button v-if="!uiStore.sidebarCollapsed && (route.name === 'supportInbox' || route.name === 'amazonDesk' || route.name === 'amazonConnections')" type="button"
                 class="isle-nav-search" @click="commandPaletteStore.openPalette('')">
                 <t-icon name="search" size="16px" />
                 <span>{{ t('menu.search') }}</span><kbd>{{ cmdModKeyLabel }} K</kbd>
@@ -464,7 +464,7 @@ const isMenuItemActive = (itemPath: string): boolean => {
 
     switch (itemPath) {
         case 'amazon':
-            return currentRoute === 'amazonDesk';
+            return currentRoute === 'amazonDesk' || currentRoute === 'amazonConnections';
         case 'support':
             return currentRoute === 'supportInbox';
         case 'knowledge-bases':

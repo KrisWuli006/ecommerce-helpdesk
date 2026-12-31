@@ -42,7 +42,7 @@ const actions: Record<string, string> = {
 const mode = computed(() =>
   props.store.mode === 'demo'
     ? t('模拟订单', 'Fixture')
-    : props.store.mode === 'sp-api'
+    : props.store.mode === 'sp-api' || props.store.mode === 'oauth'
       ? t('只读查询', 'Read only')
       : t('仅邮件', 'Email only'),
 )

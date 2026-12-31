@@ -2,7 +2,7 @@
 
 Maintained by [kris](https://github.com/KrisWuli006) · [简体中文](README.md) · [Interactive tour](https://kriswuli006.github.io/ecommerce-helpdesk/en/) · [Quick start](#quick-start) · [Screenshots](#screenshots) · [Credits](#credits)
 
-[Download the offline demo](https://kriswuli006.github.io/ecommerce-helpdesk/isle-desk-demo.zip) · [Amazon seller demo](https://kriswuli006.github.io/ecommerce-helpdesk/en/amazon-seller-support/) · [Case memory demo](https://kriswuli006.github.io/ecommerce-helpdesk/en/case-memory/) · [Connect Amazon mail and orders](README-Amazon.md)
+[Download the offline demo](https://kriswuli006.github.io/ecommerce-helpdesk/isle-desk-demo.zip) · [Try seller access](https://kriswuli006.github.io/ecommerce-helpdesk/en/amazon-seller-authorization/) · [Amazon seller demo](https://kriswuli006.github.io/ecommerce-helpdesk/en/amazon-seller-support/) · [Case memory demo](https://kriswuli006.github.io/ecommerce-helpdesk/en/case-memory/) · [Connect Amazon mail and orders](README-Amazon.md) · [Seller authorization and agent access](README-Seller-Access.md)
 
 Isle Desk is a self-hosted ecommerce helpdesk with a shared inbox, store-scoped knowledge retrieval (RAG) and persistent case handoffs. Agents can send website replies directly. Amazon buyer emails use a separate, draft-only workflow.
 
@@ -34,6 +34,12 @@ Personal chat and support conversations have separate histories. Agents can look
 Triage US and UK emails by internal deadline, site or owner. Opening the queue never queries orders in bulk. The lab uses real email ingestion and synthetic orders. Live checks require seller authorization.
 
 ![Amazon seller email inbox across marketplaces](docs/public/showcase/amazon-queue.png)
+
+The merchant signs in on Amazon, verifies the returned store and chooses the agents. Staff do not receive the seller password or login cookie.
+
+**Where do incoming questions come from?** Add a dedicated store mailbox to Buyer Messages in Seller Central notification preferences. Route it to one inbox through IMAP or forwarding. Order access alone does not import buyer messages. Try a follow-up or duplicate in the demo, or run `python3 -B deploy/chatwoot/lab.py verify-mail` for the isolated mail transport checks.
+
+![Merchant consent, store verification and agent delegation](docs/public/showcase/amazon-access.png)
 
 ### What did the previous agent check?
 
@@ -95,6 +101,8 @@ python3 -B deploy/chatwoot/lab.py account
 ~~~bash
 # Local checks record mock order verifications. No messages are sent.
 python3 -B deploy/chatwoot/lab.py verify
+# 13 isolated mail transport and follow-up threading checks (rolled back).
+python3 -B deploy/chatwoot/lab.py verify-mail
 # Stop the demo while retaining its data and local accounts.
 python3 -B deploy/chatwoot/lab.py stop
 ~~~
@@ -179,7 +187,7 @@ The local test covers two website inboxes, two synthetic email inboxes and five 
 
 Bind each Amazon seller, marketplace and approved mailbox to one workspace. Isle Desk receives buyer emails through an Email inbox, checks a single order number with the read-only Orders API, and prepares a human-reviewed draft. The final response remains in Seller Central or the approved Amazon email path.
 
-Amazon Messaging API v1 exposes available message actions for an order; it is not a general buyer-message history API. See [Amazon integration](README-Amazon.md), [dual-graph memory design](docs/isle/SDD-2.2-dual-graph-memory.md) and [Amazon multi-store SDD](docs/isle/SDD-2.1.md).
+Amazon Messaging API v1 exposes available message actions for an order; it is not a general buyer-message history API. See [Amazon integration](README-Amazon.md), [seller authorization](README-Seller-Access.md), [buyer message ingestion research](docs/isle/amazon-message-ingestion.md), [dual-graph memory design](docs/isle/SDD-2.2-dual-graph-memory.md) and [Amazon multi-store SDD](docs/isle/SDD-2.1.md).
 
 ## Credits
 

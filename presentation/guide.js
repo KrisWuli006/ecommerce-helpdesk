@@ -78,7 +78,8 @@ const initial = () => ({
   newMail: false,
 })
 const states = samples.map(() => initial())
-const mail = samples.map(() => ({ checked: false, draft: '' }))
+const newMail = () => ({ checked: false, draft: '', followed: false, duplicate: false })
+const mail = samples.map(newMail)
 const storageKey = 'isle.case.example.v2:'
 function save() {
   try {
@@ -114,6 +115,22 @@ function drawMail() {
   byId('shop-title').textContent = s.title
   byId('shop-site').textContent = 'Amazon · ' + s.site
   byId('buyer').textContent = s.buyer + '  —  ' + s.body
+  byId('route-address').textContent = store === 0 ? 'trail@support.example' : 'lamp@support.example'
+  const count = m.followed ? 2 : 1
+  byId('route-thread').textContent = '#' + s.id + ' · ' + count + t(' 封', count === 1 ? ' email' : ' emails')
+  byId('follow').disabled = m.followed
+  byId('buyer-followup').hidden = !m.followed
+  byId('buyer-followup').textContent =
+    s.buyer +
+    '  —  ' +
+    (store === 0
+      ? t('吊牌还在，原包装也完整。', 'The tags are attached and I kept the packaging.')
+      : t('灯罩和底座的包装都在。', 'I kept the packaging for both the shade and the base.'))
+  byId('trace').textContent = m.duplicate
+    ? t('Message-ID 相同，已去重，会话数不变。', 'Same Message-ID. Duplicate skipped; no new case.')
+    : m.followed
+      ? t('追问引用原消息，归入同一会话。', 'The reply references the original and stays in this case.')
+      : t('虚构地址，未连接外部邮箱。', 'Fictional address; no external mailbox.')
   byId('policy-example').textContent = s.policy
   byId('mail-draft').value = m.draft
   byId('order').textContent = m.checked ? s.detail : t('尚未核对订单', 'Order not checked')
@@ -309,6 +326,16 @@ if (memory) {
     ].join(' · ')
   }
 } else {
+  byId('follow').onclick = () => {
+    mail[store].followed = true
+    mail[store].duplicate = false
+    mail[store].checked = false
+    drawMail()
+  }
+  byId('duplicate').onclick = () => {
+    mail[store].duplicate = true
+    drawMail()
+  }
   byId('verify').onclick = () => {
     mail[store].checked = true
     drawMail()
@@ -341,7 +368,7 @@ byId('reset').onclick = () => {
     states[store] = initial()
     view = 'process'
     save()
-  } else mail[store] = { draft: '', checked: false }
+  } else mail[store] = newMail()
   switchShop(store)
 }
 for (const b of list('[data-shop]')) b.onclick = () => switchShop(Number(b.dataset.shop))

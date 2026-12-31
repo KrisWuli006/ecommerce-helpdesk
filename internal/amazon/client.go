@@ -70,21 +70,37 @@ type Client struct {
 }
 
 func New() *Client {
+	return NewWithTransport(&http.Transport{MaxIdleConns: 12, MaxIdleConnsPerHost: 4, IdleConnTimeout: time.Minute, TLSHandshakeTimeout: 5 * time.Second})
+}
+
+// NewWithTransport lets contract tests provide a private HTTP fixture without
+// changing endpoints, redirect policy, or any global network configuration.
+func NewWithTransport(transport http.RoundTripper) *Client {
 	return &Client{http: &http.Client{
 		Timeout:       8 * time.Second,
-		Transport:     &http.Transport{MaxIdleConns: 12, MaxIdleConnsPerHost: 4, IdleConnTimeout: time.Minute, TLSHandshakeTimeout: 5 * time.Second},
+		Transport:     transport,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}}
 }
 
 func (c *Client) do(req *http.Request, out any) error {
-	req.Header.Set("User-Agent", "IsleDesk/2.1 (Language=Go; Platform=Server)")
+	req.Header.Set("User-Agent", "IsleDesk/2.3 (Language=Go; Platform=Server)")
 	response, err := c.http.Do(req)
 	if err != nil {
 		return ErrOffline
 	}
 	defer response.Body.Close()
 	switch response.StatusCode {
+	case http.StatusBadRequest:
+		if req.URL.Host == "api.amazon.com" && req.URL.Path == "/auth/o2/token" {
+			var problem struct {
+				Code string `json:"error"`
+			}
+			if json.NewDecoder(io.LimitReader(response.Body, 8192)).Decode(&problem) == nil && problem.Code == "invalid_grant" {
+				return ErrRevoked
+			}
+		}
+		return ErrAccess
 	case 401, 403:
 		return ErrAccess
 	case 429:
@@ -126,10 +142,7 @@ func (c *Client) session(ctx context.Context, account *access, credential creden
 		Expires int    `json:"expires_in"`
 	}
 	if err = c.do(req, &token); err != nil {
-		if err == ErrLimited {
-			return "", err
-		}
-		return "", ErrAccess
+		return "", err
 	}
 	if token.Value == "" || len(token.Value) > 2048 || strings.ContainsAny(token.Value, " \t\n\r") || token.Expires <= 0 {
 		return "", ErrAccess
@@ -204,10 +217,11 @@ func (c *Client) Lookup(ctx context.Context, tenant uint64, configPath string, s
 	if err != nil {
 		return Summary{}, err
 	}
-	key := struct {
-		Tenant         uint64
-		Seller, Region string
-	}{tenant, s.SellerID, markets[s.MarketplaceID].region}
+	return c.lookupOrder(ctx, tenant, s, cd, cred)
+}
+
+func (c *Client) lookupOrder(ctx context.Context, tenant uint64, s Store, cd Candidate, cred credentials) (Summary, error) {
+	key := sellerKey(tenant, s)
 	entry, _ := c.sessions.LoadOrStore(key, &access{limit: rate.NewLimiter(0.5, 2)})
 	account := entry.(*access)
 	if !account.limit.Allow() {

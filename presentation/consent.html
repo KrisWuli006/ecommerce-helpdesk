@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f6f8fe">
+  <!-- METADATA -->
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./site.css">
+  <link rel="stylesheet" href="./guide.css">
+  <script defer src="./consent.js"></script>
+</head>
+<body>
+  <header class="mast">
+    <nav class="wrap">
+      <a class="brand" href="./" aria-label="Isle Desk"><img src="./mark.svg" width="36" height="36" alt=""><strong>澄屿</strong> <span>Isle Desk</span></a>
+      <div class="paths">
+        <a href="./" data-en="Overview">产品介绍</a>
+        <a href="./amazon-seller-support/" data-en="Amazon sellers">亚马逊多店</a>
+        <a href="./case-memory/" data-en="Case memory">双图记忆</a>
+        <a href="./amazon-seller-authorization/" data-en="Seller access">商家授权</a>
+      </div>
+      <div class="end">
+        <a id="lang" href="./en/" hreflang="en" lang="en" aria-label="English">EN</a>
+        <a class="github" href="https://github.com/KrisWuli006/ecommerce-helpdesk">GitHub ↗</a>
+      </div>
+    </nav>
+  </header>
+  <main class="walkthrough">
+    <section class="wrap page-heading">
+      <div class="kicker"><i></i>SELLER ACCESS　/　04</div>
+      <h1 data-en="Connect an Amazon store without sharing a password">商家自己登录，客服按店接待。</h1>
+      <p data-en="Try seller consent, assign an agent, and pause access. This simulation uses fictional stores. It never opens a real login or asks for credentials.">模拟一次商家授权、坐席分配和暂停接待。这里使用虚构店铺，不打开真实登录页，也不索取任何凭据。</p>
+    </section>
+    <section class="wrap sandbox" id="demo" aria-label="委托模拟 / Delegation example">
+      <div class="desk-bar">
+        <div class="demo-mark"><i></i><strong data-en="Seller access">商家委托</strong><span data-en="Local simulation">本页模拟</span></div>
+        <button type="button" id="reset" data-en="Reset example">重置示例</button>
+      </div>
+      <div class="graph-tools">
+        <div class="mode-buttons">
+          <button data-market="0" aria-pressed="true" data-en="US · Jackets">美国站 · 青岚户外</button>
+          <button data-market="1" aria-pressed="false" data-en="UK · Lighting">英国站 · 栖木家居</button>
+        </div>
+        <small id="state" class="access-status"></small>
+      </div>
+      <div class="consent-grid">
+        <section class="consent-card">
+          <div class="section-label" data-en="01　/　MERCHANT">01　/　商家</div>
+          <h2 data-en="Verify the store">授权并核验店铺</h2>
+          <p data-en="In the installed app, the merchant signs in on Amazon. Here you can simulate the result.">实际接入时由商家本人在 Amazon 官方页面登录。此处只模拟返回结果。</p>
+          <div id="profile" class="access-box"></div>
+          <button id="link" class="primary" data-en="Simulate consent">模拟商家授权</button>
+        </section>
+        <section class="consent-card">
+          <div class="section-label" data-en="02　/　DELEGATION">02　/　分配</div>
+          <h2 data-en="Choose an agent">选择接待人员</h2>
+          <p data-en="No one gets inbox access until the merchant selects and saves the agents.">授权后默认没有客服权限。勾选坐席并保存后才可读取本店来信。</p>
+          <div class="access-box" id="agents">
+            <label><input type="checkbox" value="0" disabled><span data-en="Lin · Order checks and drafts">林一然 · 核单与草稿</span></label>
+            <label><input type="checkbox" value="1" disabled><span data-en="He · Read mail only">何书宁 · 只读来信</span></label>
+          </div>
+          <button id="assign" class="primary" disabled data-en="Save agent access">保存接待权限</button>
+        </section>
+        <section class="consent-card">
+          <div class="section-label" data-en="03　/　INBOX">03　/　接待</div>
+          <h2 data-en="What agents can see">客服能看到什么</h2>
+          <p data-en="No shared login, payment details or refund rights. Email routing is configured separately.">不共享主账号，不开放收款、退款或改订单权限。收件邮箱另行接通。</p>
+          <div id="access" class="access-box" aria-live="polite"></div>
+          <div class="access-controls">
+            <button class="secondary" id="pause" disabled data-en="Pause">暂停接待</button>
+            <button id="unlink" disabled data-en="Disconnect">解除连接</button>
+          </div>
+        </section>
+      </div>
+      <div id="outcome" class="memory-result" role="status"></div>
+      <noscript><p data-en="Enable JavaScript for the interactive example.">启用 JavaScript 可操作模拟示例。</p></noscript>
+    </section>
+    <article class="wrap chapters">
+      <div class="essay">
+        <h2 data-en="Who signs into Amazon?">谁来登录亚马逊？</h2>
+        <p data-en="The designated merchant signs in and completes verification on Seller Central. A short-lived, single-use flow links the return to the original workspace, merchant, browser and marketplace. The backend exchanges the code with Login with Amazon.">指定的商家授权人登录澄屿，选择店铺，再到对应站点的 Seller Central 登录和验证。回调只接受原工作空间、授权人、浏览器和目标卖家，后端与 Login with Amazon 完成兑换。</p>
+        <h3 data-en="What information is visible?">能查看哪些账号信息？</h3>
+        <p data-en="The seller view shows the selected marketplace, name, currency, language and participation status. The agent sees the assigned support inbox. Order checks are read-only, and no full account profile, bank details or password is shared.">商家侧可以核对目标站点的店铺名、市场、币种、语言和参与状态。坐席侧只进入已分配的收件箱。订单只读核对，系统不读取完整账号档案、银行卡或密码。</p>
+        <h3 data-en="Does consent enable buyer messages?">授权后能直接收发站内信吗？</h3>
+        <p data-en="No. Buyer emails require a separate approved mailbox. An agent reviews the store policy, edits a draft, and sends it through the authorized seller portal or email client.">不能。买家来信需要独立核实的邮件渠道。坐席看本店政策、编辑草稿，在已经获得许可的卖家平台或邮件客户端人工回复。</p>
+        <h3 data-en="How do I end access?">如何结束委托？</h3>
+        <p data-en="Pause removes local staff access. Disconnect also deletes the local grant. The seller separately disables the app in Manage Your Apps and removes any mailbox forwarding and channel users.">暂停接待会移除本店坐席访问。解除连接还会清除本地授权。卖家需另在 Manage Your Apps 禁用该应用，并关闭邮箱转发及单独配置的渠道访问。</p>
+        <p class="refs"><a href="https://developer-docs.amazon/sp-api/docs/website-authorization-workflow" data-en="Amazon authorization ↗">Amazon 官方授权流程 ↗</a> · <a href="https://developer-docs.amazon/sp-api/docs/revoke-authorizations" data-en="Revoke access ↗">撤销说明 ↗</a></p>
+      </div>
+      <aside class="next-guide">
+        <div class="section-label">NEXT　/　02</div>
+        <a href="./amazon-seller-support/"><img loading="lazy" src="./showcase/amazon-queue.png" alt="跨店客服队列" width="1512" height="920"><strong data-en="Try the support queue →">查看客服队列 →</strong></a>
+        <a href="https://github.com/KrisWuli006/ecommerce-helpdesk/blob/main/README-Seller-Access.zh-CN.md" data-en="Connect a seller account ↗">商家授权部署指南 ↗</a>
+        <a href="./case-memory/" data-en="Try a handoff →">体验双图交接 →</a>
+      </aside>
+    </article>
+    <div class="wrap guide-actions"><a class="primary" href="./#start" data-en="Run locally →">本机部署 →</a><a class="secondary download-demo" href="./isle-desk-demo.zip" download data-en="Offline demo ↓">离线交互版 ↓</a></div>
+  </main>
+  <footer class="wrap"><span>澄屿 · Isle Desk　/　<a href="https://github.com/KrisWuli006">kris</a></span><a href="./notices.txt" data-en="Open-source notices">开源与许可</a></footer>
+</body>
+</html>

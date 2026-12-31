@@ -11,6 +11,10 @@
 5. 订单核对：从最近公开来信识别单个订单候选，明确操作后由服务端查询 Orders 2026-01-01；不请求 BUYER、RECIPIENT 或地址。订单和站点不匹配、候选有歧义、权限变化均拒绝。只显示尾号、履约、数量、ASIN 等有限字段。可选读取该笔订单允许的 Messaging v1 动作；不自动发送。示例、仅收件箱和实盘凭据三种模式严格区分。
 6. 验收：原站 31 项不回退。补测两家模拟店、两份不同政策、普通渠道与 Amazon 权限隔离、无法直接发信、订单核对、双站点路由、授权/限流/错误隔离、抽屉与手机布局。实盘凭据未提供时只做官方契约适配与隔离测试，不给虚假上线结论。
 
+## 消息接入依据
+
+[买家消息接入研究](amazon-message-ingestion.md)
+
 ## 依据
 
 [Amazon 订单模型](https://github.com/amzn/selling-partner-api-models/blob/036245af936731d2e4157d04ad1af93671988b69/models/orders-api-model/orders_2026-01-01.json) · [消息接口](https://developer-docs.amazon.com/sp-api/docs/messaging-api) · [自动化配置模型](https://github.com/amzn/selling-partner-api-models/blob/036245af936731d2e4157d04ad1af93671988b69/models/messaging-api-model/messaging_2026-04-20.json) · [多语言网站](https://developers.google.com/search/docs/specialty/international/localized-versions) · [仓库改名影响](https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository)

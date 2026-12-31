@@ -178,6 +178,81 @@ def verify():
             ),
             "handoff schema stores anchors, not text",
         )
+    merchants = api("support/amazon/connections", None, owner["token"], tid)["data"]
+    require(
+        len(merchants) == 2
+        and all(
+            m["mode"] == "demo" and m["profile"]["site"] == m["site"] for m in merchants
+        ),
+        "demo seller profiles match US and UK",
+    )
+    require(
+        not api("support/amazon/connections", None, viewer["token"], tid)["data"],
+        "seller-only surface hidden from viewer",
+    )
+    require(
+        not any(
+            f in json.dumps(merchants)
+            for f in [
+                "client_secret",
+                "access_token",
+                "refresh_token",
+                "mailbox",
+                "DEMO_TRAIL",
+                "DEMO_LAMP",
+                "sealed",
+            ]
+        ),
+        "merchant projection excludes credentials and raw seller IDs",
+    )
+    require(
+        all(
+            any(s["active"] for s in m["seats"]) and m["state"] == "delegated"
+            for m in merchants
+        ),
+        "both test inboxes explicitly staffed",
+    )
+    require(
+        expect_status(
+            lambda: api(
+                "support/amazon/connections/amz-us/disconnect",
+                {"version": "none"},
+                viewer["token"],
+                tid,
+            ),
+            {403, 404},
+        ),
+        "viewer cannot change delegated access",
+    )
+    for shop in merchants:
+        require(
+            shop["notification_address"].endswith("@support.example"),
+            "merchant sees assigned demo route: " + shop["site"],
+        )
+        route = "/" + shop["binding"] + "/amazon/inbound"
+        health = ask(route, {})
+        require(
+            health["demo"]
+            and health["site"] == shop["site"]
+            and health["incoming"] >= 1
+            and health["newest"] > 0,
+            "public inbound email visible: " + shop["site"],
+        )
+        require(
+            set(health)
+            <= {
+                "site",
+                "demo",
+                "imap",
+                "needs_renewal",
+                "forwarding_available",
+                "sampled",
+                "incoming",
+                "newest",
+                "probe",
+            },
+            "no sender or headers in diagnostics: " + shop["site"],
+        )
     check_amazon(ask, boxes, viewer, require, expect_status)
     if (RUN / "policy-links-ready").exists():
         path = "/outdoor/conversations"

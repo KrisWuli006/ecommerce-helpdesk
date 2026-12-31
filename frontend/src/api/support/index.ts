@@ -4,13 +4,13 @@ export type Filter = 'me' | 'unassigned' | 'all'
 export type Status = 'open' | 'resolved'
 export interface AmazonStore {
   site: string
-  mode: 'demo' | 'inbox' | 'sp-api'
+  mode: 'demo' | 'inbox' | 'sp-api' | 'oauth'
   response_hours: number
   portal?: string
 }
 export interface AmazonOrder {
   site: string
-  mode: 'demo' | 'sp-api'
+  mode: 'demo' | 'sp-api' | 'oauth'
   number_suffix: string
   fulfilled_by: string
   status: string
@@ -19,6 +19,48 @@ export interface AmazonOrder {
   action_state: 'checked' | 'unavailable' | 'off'
   actions: string[]
 }
+export interface InboundHealth {
+  site: string
+  demo: boolean
+  imap?: boolean
+  needs_renewal: boolean
+  forwarding_available: boolean
+  sampled: number
+  incoming: number
+  newest?: number
+  probe?: 'seen' | 'not_seen'
+}
+export interface MerchantConnection {
+  can_check_mail?: boolean
+  notification_address: string
+  binding: string
+  name: string
+  site: string
+  mode: 'demo' | 'oauth'
+  version: string
+  state: 'setup' | 'connected' | 'delegated' | 'paused' | 'disconnected' | 'reauthorize'
+  masked_seller: string
+  marketplace_id: string
+  seller_central?: string
+  draft_app?: boolean
+  authorized_at?: string
+  checked_at?: string
+  renew_at?: string
+  profile?: {
+    store_name: string
+    site: string
+    currency: string
+    language: string
+    participating: boolean
+    has_suspended_listings: boolean
+  }
+  seats: { key: string; label: string; review: boolean; manage: boolean; active: boolean }[]
+  events: { at: string; action: string; seat_count: number }[]
+}
+export type MerchantAction = 'start' | 'seats' | 'check' | 'disconnect'
+export type MerchantResult =
+  | { connection: MerchantConnection; next_url?: never }
+  | { next_url: string; connection?: never }
 export interface Binding {
   amazon?: AmazonStore
   amazon_review?: boolean
@@ -141,10 +183,42 @@ const inbox = (b: string) => base + '/' + encodeURIComponent(b) + '/conversation
 const thread = (b: string, id: number) => inbox(b) + '/' + id
 const read = async <T>(path: string, signal?: AbortSignal, params?: object) =>
   (await get<Envelope<T>>(path, { signal, params })).data
+const merchantBase = '/api/v1/support/amazon/connections'
 export const supportAPI = {
+  connections: (signal: AbortSignal) => read<MerchantConnection[]>(merchantBase, signal),
+  manage: async (
+    id: string,
+    action: MerchantAction,
+    version: string,
+    signal: AbortSignal,
+    seats?: string[],
+  ) =>
+    (
+      await post<Envelope<MerchantResult>>(
+        merchantBase + '/' + encodeURIComponent(id) + '/' + action,
+        { version, ...(action === 'seats' ? { seats } : {}) },
+        { signal, timeout: 32000 },
+      )
+    ).data,
+  completeMerchant: async (signal: AbortSignal) =>
+    (
+      await post<Envelope<MerchantResult>>(
+        '/api/v1/support/amazon/oauth/complete',
+        {},
+        { signal, timeout: 32000 },
+      )
+    ).data,
   bindings: (signal?: AbortSignal) => read<Binding[]>(base, signal),
   list: (b: string, scope: Filter, status: Status, page: number, signal?: AbortSignal) =>
     read<ConversationPage>(inbox(b), signal, { scope, status, page }),
+  inbound: async (b: string, signal: AbortSignal, marker?: string) =>
+    (
+      await post<Envelope<InboundHealth>>(
+        base + '/' + encodeURIComponent(b) + '/amazon/inbound',
+        marker ? { marker } : {},
+        { signal, timeout: 32000 },
+      )
+    ).data,
   memory: (b: string, id: number, signal: AbortSignal) => read<Handoff>(thread(b, id) + '/memory', signal),
   editMemory: async (
     b: string,

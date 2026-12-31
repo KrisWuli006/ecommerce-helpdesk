@@ -113,6 +113,15 @@ chooseStore(0)
 
 const screens = [
   [
+    'amazon-access',
+    '商家授权',
+    'Seller access',
+    '商家授权不等于坐席权限。',
+    'Grant access to the right agents.',
+    '先核验站点、选择坐席，再核对本店买家消息收件地址与渠道抽样。',
+    'Verify the marketplace, select agents, and check the dedicated buyer-message inbox.',
+  ],
+  [
     'amazon-queue',
     '多店队列',
     'Amazon inbox',

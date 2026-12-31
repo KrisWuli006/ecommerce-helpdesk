@@ -2,6 +2,8 @@
 import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import InboundCheck from './InboundCheck.vue'
+import { useMenuStore } from '@/stores/menu'
 import { useAuthStore } from '@/stores/auth'
 import { supportAPI as api } from '@/api/support'
 import {
@@ -21,6 +23,7 @@ const zh = computed(() => locale.value.startsWith('zh'))
 const t = (cn: string, en: string) => (zh.value ? cn : en)
 const router = useRouter()
 const auth = useAuthStore()
+const menu = useMenuStore()
 const stores = ref<StorePage[]>([])
 const selected = ref('')
 const scope = ref<QueueFilter>('all')
@@ -31,6 +34,7 @@ const now = ref(Date.now())
 const synced = ref(0)
 const loaded = computed(() => stores.value.filter((s) => !s.error))
 const visible = computed(() => loaded.value.filter((s) => !selected.value || selected.value === s.box.id))
+const singleStore = computed(() => (selected.value ? visible.value[0]?.box : undefined))
 const rows = computed(() => visible.value.flatMap((s) => s.rows))
 const shown = computed(() => displayRows(rows.value, scope.value, now.value, query.value))
 const counters = computed(
@@ -190,7 +194,18 @@ onBeforeUnmount(() => {
         >
           <t-icon name="refresh" />
         </button>
-        <button @click="router.push('/platform/support')" class="az-outline">
+        <button
+          v-if="menu.merchantVisible"
+          @click="router.push('/platform/amazon/connections')"
+          class="az-outline az-access"
+        >
+          <t-icon name="secured" />{{ t('店铺授权', 'Seller access') }}
+        </button>
+        <button
+          v-if="menu.supportVisible"
+          @click="router.push('/platform/support')"
+          class="az-outline az-to-queue"
+        >
           <t-icon name="service" />{{ t('客服会话', 'Inbox') }}
         </button>
       </div>
@@ -204,6 +219,13 @@ onBeforeUnmount(() => {
       <template v-else>
         <t-icon name="shop" size="32px" />
         <h3>{{ t('当前工作空间没有可见的亚马逊店铺', 'No Amazon stores available in this workspace') }}</h3>
+        <button
+          v-if="menu.merchantVisible"
+          class="az-outline"
+          @click="router.push('/platform/amazon/connections')"
+        >
+          {{ t('连接店铺并选择坐席', 'Connect a store and select agents') }}
+        </button>
         <p>
           {{
             t(
@@ -238,6 +260,15 @@ onBeforeUnmount(() => {
             :aria-label="t('搜索跨店待办', 'Search queue')"
         /></label>
       </div>
+      <InboundCheck
+        v-if="singleStore && (singleStore.amazon_review || singleStore.manage)"
+        :key="singleStore.id"
+        :binding="singleStore.id"
+        :site="singleStore.amazon.site"
+        :demo="singleStore.amazon.mode === 'demo'"
+        :disabled="loading"
+        :allowed="true"
+      />
       <div v-if="broken.length" class="az-issue" role="alert">
         {{ t('以下收件箱未同步，不计入统计：', 'Not counted because sync failed: ')
         }}{{ broken.map((b) => b.box.name).join('、') }}

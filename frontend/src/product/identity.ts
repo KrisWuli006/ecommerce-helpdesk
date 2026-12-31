@@ -68,7 +68,8 @@ export function localizeProduct(messages: Record<string, unknown>, locale: strin
 // local inbox route can be carried across login, including the OIDC flow.
 const destinationKey = 'isle.inbox.return'
 export function inboxDestination(input: unknown): string {
-  if (input === '/platform/amazon') return input
+  if (input === '/platform/amazon' || input === '/platform/amazon/connections' ||
+      input === '/platform/amazon/connections/return') return input
   return typeof input === 'string' &&
     /^\/platform\/support(?:\/[A-Za-z0-9][A-Za-z0-9_-]{0,63}(?:\/[1-9]\d{0,9})?)?$/.test(input)
     ? input
