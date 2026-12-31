@@ -1,0 +1,23 @@
+{
+  "bindings": [
+    {
+      "id": "shop-a",
+      "name": "示例店铺",
+      "tenant_id": 101,
+      "base_url": "https://support.example.com",
+      "account_id": 1,
+      "inbox_id": 12,
+      "knowledge_base_ids": [],
+      "snippet_codes": [],
+      "members": [
+        {
+          "user_id": "weknora-user-id",
+          "agent_id": 7,
+          "token_file": "shop-a-agent7.token",
+          "reply": false,
+          "manage": false
+        }
+      ]
+    }
+  ]
+}

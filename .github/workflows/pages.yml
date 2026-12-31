@@ -1,0 +1,50 @@
+name: Isle Desk Pages
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'presentation/**'
+      - 'frontend/product/**'
+      - 'docs/public/**'
+      - 'docs/isle/**'
+      - 'README*.md'
+      - 'scripts/isle/build_pages.py'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: isle-desk-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate bilingual galleries and build the static site
+        run: |
+          node --check presentation/site.js
+          python3 -B scripts/isle/build_pages.py --out "$RUNNER_TEMP/isle-pages"
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: ${{ runner.temp }}/isle-pages
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - name: Publish product tour
+        id: pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

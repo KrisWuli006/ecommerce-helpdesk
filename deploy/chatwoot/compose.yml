@@ -1,0 +1,75 @@
+# Local, isolated Chatwoot CE for a WeKnora development or acceptance installation.
+# No inbound database/Redis ports. Never point this seed stack at an existing database.
+name: weknora-chatwoot-lab
+x-rails: &rails
+  image: chatwoot/chatwoot:v4.21.0-ce
+  environment:
+    RAILS_ENV: production
+    NODE_ENV: production
+    INSTALLATION_ENV: docker
+    FRONTEND_URL: http://127.0.0.1:${CW_HTTP_PORT:-18385}
+    SECRET_KEY_BASE: ${CW_LAB_SECRET:?generate a random Rails secret}
+    POSTGRES_HOST: pg
+    POSTGRES_USERNAME: cw
+    POSTGRES_PASSWORD: ${CW_DB_PASS:?generate a random db password}
+    POSTGRES_DATABASE: wk_support_lab
+    REDIS_URL: redis://:${CW_CACHE_PASS:?generate a redis password}@redis:6379
+    ENABLE_ACCOUNT_SIGNUP: "false"
+    ENABLE_TELEMETRY: "false"
+    FORCE_SSL: "false"
+    RAILS_LOG_TO_STDOUT: "true"
+    LOG_LEVEL: warn
+    RAILS_SERVE_STATIC_FILES: "true"
+    RAILS_MAX_THREADS: "3"
+    WEB_CONCURRENCY: "0"
+    SIDEKIQ_CONCURRENCY: "2"
+    ACTIVE_STORAGE_SERVICE: local
+  depends_on:
+    pg: { condition: service_healthy }
+    redis: { condition: service_healthy }
+  volumes:
+    - cw_storage:/app/storage
+
+services:
+  pg:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: cw
+      POSTGRES_PASSWORD: ${CW_DB_PASS:?}
+      POSTGRES_DB: wk_support_lab
+    volumes:
+      - cw_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "cw", "-d", "wk_support_lab"]
+      interval: 3s
+      timeout: 4s
+      retries: 30
+  redis:
+    image: redis:alpine
+    environment:
+      REDIS_PASSWORD: ${CW_CACHE_PASS:?}
+    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
+    volumes:
+      - cw_queue:/data
+    healthcheck:
+      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG']
+      interval: 3s
+      timeout: 4s
+      retries: 30
+  rails:
+    <<: *rails
+    networks: [default, web]
+    ports: ["127.0.0.1:${CW_HTTP_PORT:-18385}:3000"]
+    entrypoint: docker/entrypoints/rails.sh
+    command: ["bundle", "exec", "rails", "s", "-p", "3000", "-b", "0.0.0.0"]
+  worker:
+    <<: *rails
+    command: ["bundle", "exec", "sidekiq", "-C", "config/sidekiq.yml"]
+
+volumes:
+  cw_storage: {}
+  cw_db: {}
+  cw_queue: {}
+networks:
+  default: { internal: true }
+  web: {}

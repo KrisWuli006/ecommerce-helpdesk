@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <title>{{.Title}} · 在线服务</title>
+  <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/desk.css" />
+  <script src="/desk.js" defer></script>
+</head>
+<body>
+  <header class="mast">
+    <div class="wordmark"><img src="/mark.svg" alt="" width="34" height="34"/>{{.Brand}}<span>服务中心</span></div>
+    <button class="link" id="reset" hidden>结束本次访问</button>
+  </header>
+  <main>
+    <section class="intro">
+      <div class="horizon" aria-hidden="true"></div>
+      <div class="greeting">
+        <p class="eyebrow">{{.Title}}</p>
+        <h1>你好，<br/>有什么可以帮你？</h1>
+        <p>直接留言，或从下面的问题开始。</p>
+      </div>
+      <nav aria-label="常见咨询">
+        <button data-prompt="我想了解商品的尺寸和规格。"><svg viewBox="0 0 24 24"><path d="m3 14 11-11 7 7-11 11zM11 6l2 2M8 9l2 2m-5 1 2 2"/></svg>商品规格<small>尺寸与使用建议</small></button>
+        <button data-prompt="请问换货的条件是什么？寄回运费由谁承担？"><svg viewBox="0 0 24 24"><path d="m7 3-4 4 4 4M3 7h12a6 6 0 0 1 0 12H7"/></svg>退换服务<small>换货条件与运费</small></button>
+        <button data-prompt="现货一般什么时候发出？配送需要多久？"><svg viewBox="0 0 24 24"><path d="M3 17V5h11v12h-4m4-9h4l3 5v4h-2m-5 0h1m-12 0h2M4 9h4"/><circle cx="7.5" cy="17" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg>物流配送<small>发货与到达时间</small></button>
+      </nav>
+    </section>
+    <section class="chat" aria-label="在线咨询">
+      <header class="threadhead">
+        <div class="portrait"><svg viewBox="0 0 24 24"><path d="M4 14v-3a8 8 0 1 1 16 0v5a4 4 0 0 1-4 4h-3"/><path d="M4 10h3v7H5a2 2 0 0 1-2-2v-3a2 2 0 0 1 1-2zm16 0h-3v7h2a2 2 0 0 0 2-2v-3a2 2 0 0 0-1-2z"/></svg></div>
+        <div><h2>{{.Title}}</h2><p id="presence" role="status">正在连接…</p></div>
+        <button class="icon" type="button" aria-label="刷新消息" id="refresh" title="刷新消息"><svg viewBox="0 0 24 24"><path d="M20 8a8.5 8.5 0 1 0 .1 8M20 3v6h-6"/></svg></button>
+      </header>
+      <div class="scroll" id="scroll" tabindex="0" aria-label="咨询记录">
+        <button id="more" class="link" hidden>查看更早的消息</button>
+        <div class="welcome" id="welcome">
+          <img src="/mark.svg" alt="" width="48" height="48"/>
+          <h3>开始一次咨询</h3>
+          <p>客服的回复会出现在这里。<br/>请不要发送密码或验证码。</p>
+        </div>
+        <div role="log" aria-live="polite" aria-relevant="additions" id="messages"></div>
+      </div>
+      <button class="link newer" id="newer" hidden>有新消息 ↓</button>
+      <div class="alert" role="alert" id="alert" hidden><span></span><button id="recover" type="button">刷新记录</button></div>
+      <form id="compose">
+        <textarea id="input" rows="3" aria-label="咨询内容" placeholder="输入你的问题…" maxlength="2000" required></textarea>
+        <div class="actions">
+          <span class="hint">Enter 发送 · Shift + Enter 换行</span>
+          <span id="count" aria-live="off"></span>
+          <button class="send" id="send" type="submit" disabled>发送<svg viewBox="0 0 24 24"><path d="M4 12 3 4l18 8-18 8 1-8h9"/></svg></button>
+        </div>
+      </form>
+    </section>
+  </main>
+  <footer><span>仅限本机体验 · 请使用虚构信息</span><a href="/notices.txt" target="_blank" rel="noopener">开源说明</a></footer>
+  <dialog id="confirm">
+    <h3>结束本次访问？</h3>
+    <p>此浏览器将不再显示本次咨询，未发送的内容会清空。客服仍可查看已发送的消息。</p>
+    <form method="dialog"><button class="link" value="cancel">取消</button><button class="send" value="reset">确认结束</button></form>
+  </dialog>
+</body>
+</html>

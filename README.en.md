@@ -1,0 +1,151 @@
+# Isle Desk · Knowledge-backed customer support for multiple stores
+
+Maintained by [kris](https://github.com/KrisWuli006) · [简体中文](README.md) · [Interactive tour](https://kriswuli006.github.io/isle-desk/?lang=en) · [Quick start](#quick-start) · [Screenshots](#screenshots) · [Credits](#credits)
+
+**Who pays for return shipping?** One store charges the buyer. Another offers the first pickup for free. Isle Desk brings a shared support inbox, the right store's knowledge base and the original policy into one view. The agent checks the terms, edits a draft and explicitly sends it.
+
+[![Go](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white)](go.mod)
+[![Vue](https://img.shields.io/badge/Vue-3-42B883?logo=vuedotjs&logoColor=white)](frontend/package.json)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](deploy/chatwoot/compose.yml)
+[![License](https://img.shields.io/badge/License-MIT-4058D9)](LICENSE)
+[![Pages](https://github.com/KrisWuli006/isle-desk/actions/workflows/pages.yml/badge.svg)](https://github.com/KrisWuli006/isle-desk/actions/workflows/pages.yml)
+
+![Store inbox, active conversation and highlighted source results](docs/public/showcase/knowledge.png)
+
+<details>
+<summary><strong>Sign in, start a private chat and browse knowledge bases</strong></summary>
+
+![Sign in](docs/public/showcase/login.png)
+
+Personal chat and support conversations have separate histories. Agents can look up existing knowledge without starting a model conversation.
+
+![New chat with a direct link to knowledge search](docs/public/showcase/ask.png)
+
+![Two stores with independent libraries](docs/public/showcase/library.png)
+
+</details>
+
+## One question, two policies
+
+| Store | Check first | Example return policy |
+| --- | --- | --- |
+| Outdoor apparel | Within seven days; tried on only, unwashed with packaging and tags intact | For a size exchange the buyer pays return shipping. The store ships the replacement |
+| Home lighting | Within seven days; first exchange, lamp neither installed nor powered, all parts present | The store pays for an eligible return via its designated pickup service |
+
+[Try both stores](https://kriswuli006.github.io/isle-desk/?lang=en#try) · [Inspect the sample documents](deploy/chatwoot/seed_kb.py) · [Open the offline screenshot deck](https://kriswuli006.github.io/isle-desk/isle-desk-tour.html)
+
+The tour runs entirely in your browser with fictional records. The screenshots show the real application, not a design mockup. For a live two-way conversation, run the local stack below.
+
+## What you can do
+
+| Area | Behavior |
+| --- | --- |
+| **Shared inbox** | Switch stores, claim a conversation, filter loaded conversations by waiting status, resolve and reopen |
+| **Retrieval and source review** | Select a customer's question, edit the query, search only allowed libraries and open the source at the relevant passage |
+| **Quick replies** | Search inbox-approved responses using `/`. Insert the selected text at the cursor without sending it |
+| **Delivery safeguards** | Recheck the conversation revision and owner. Reuse receipts on duplicate requests and hold uncertain submissions for review |
+| **Visitor portal** | Send text from desktop or mobile, resume a visit, acknowledge visible messages and end a visit |
+| **Self-hosting** | Bind each workspace, agent and inbox explicitly. Keep channel credentials out of the browser and reply text out of the operations ledger |
+
+## Quick start
+
+On macOS or Linux, install Git, Python 3.11+, [uv](https://docs.astral.sh/uv/), curl, Node.js 22.16+, Go 1.26+, a C compiler and Docker Compose v2. Start Docker. The first run downloads dependencies, images and a local Chinese embedding model. No paid LLM key is required for sample retrieval or manual replies.
+
+~~~bash
+git clone https://github.com/KrisWuli006/isle-desk.git
+cd isle-desk
+python3 -B deploy/chatwoot/lab.py start
+python3 -B deploy/chatwoot/lab.py account
+~~~
+
+1. Open the [agent inbox](http://127.0.0.1:18185/platform/support) and sign in with the operator account printed in the terminal.
+2. In a second tab, open the [visitor portal](http://127.0.0.1:18187/). Ask “防风外套换小一码，寄回运费谁出？” (Who pays return shipping for a smaller size?).
+3. In the outdoor store, open **Unassigned** and claim the conversation. Look up the policy, view its source, insert an excerpt and edit it. Click **Send reply** to submit.
+4. Check the visitor tab. Switch the agent to the lighting store and compare the answer to the same question.
+
+~~~bash
+# Read-only checks on the seeded demo. No messages are sent.
+python3 -B deploy/chatwoot/lab.py verify
+# Stop the demo while retaining its data and local accounts.
+python3 -B deploy/chatwoot/lab.py stop
+~~~
+
+This is a loopback-only demo, not a public production configuration. Never run the sample seed scripts on an existing business database. For existing installations see [the integration guide](deploy/chatwoot/README.md). The upstream root Compose stack is not the launcher for this demo.
+
+## Screenshots
+
+### 01 · A website conversation
+
+A shopper can use a suggested question or type one. A suggestion only fills the editor. The visitor can resume a conversation in the same browser.
+
+![A visitor receives the agent's reply](docs/public/showcase/guest.png)
+
+<details>
+<summary><strong>See the matching agent-side receipt</strong></summary>
+
+![The same conversation in the inbox](docs/public/showcase/chat.png)
+
+The desk distinguishes submission, delivery and read receipts. Private notes are not projected into the customer-visible timeline.
+
+</details>
+
+### 02 · Verify the source
+
+Review the exact wording alongside the customer conversation. Edit a query before submitting it, and confirm the store before inserting text.
+
+![Native source viewer highlights the relevant passage](docs/public/showcase/native.png)
+
+<details>
+<summary><strong>Inspect the excerpt before inserting it</strong></summary>
+
+![Source excerpt shown next to the conversation](docs/public/showcase/excerpt.png)
+
+The excerpt goes into the editor at the cursor. Drafts remain in memory for the active browser tab.
+
+</details>
+
+### 03 · Keyboard and quick replies
+
+Type <kbd>/</kbd> at the beginning of a line. Filter by name or shortcode, then use the arrow keys and Enter to insert a reply. Only the explicit send button submits an agent response.
+
+![Quick replies filtered for this store and agent](docs/public/showcase/quick.png)
+
+<details>
+<summary><strong>Shortcuts and dark mode</strong></summary>
+
+<kbd>J</kbd> / <kbd>K</kbd> switch conversations, <kbd>R</kbd> focuses the reply editor, <kbd>B</kbd> opens knowledge and <kbd>?</kbd> shows shortcuts.
+
+![Keyboard reference](docs/public/showcase/keys.png)
+
+![Dark theme](docs/public/showcase/dark.png)
+
+</details>
+
+### 04 · Mobile views
+
+<p align="center">
+  <img src="docs/public/showcase/operator-list.png" width="30%" alt="Mobile inbox" />
+  <img src="docs/public/showcase/operator-phone.png" width="30%" alt="Mobile agent" />
+  <img src="docs/public/showcase/guest-phone.png" width="30%" alt="Mobile visitor" />
+</p>
+
+<details>
+<summary><strong>Mobile sign-in</strong></summary>
+
+<img src="docs/public/showcase/login-phone.png" width="320" alt="Mobile sign-in" />
+
+</details>
+
+## Engineering
+
+- [Desk API](internal/support) · [Visitor service](internal/portal) · [Vue workspace](frontend/src/views/support) · [Brand assets](frontend/product)
+- [Deployment](deploy/chatwoot/README.md) · [Sample binding](deploy/chatwoot/bindings.example.json) · [Visitor contract](deploy/chatwoot/PORTAL.md)
+- [Verification report](docs/isle/verification.md) · [Quality checks](deploy/chatwoot/check.sh) · [Design decisions](deploy/chatwoot/ITERATION-2.md)
+
+The local test covers two website inboxes and five sample documents. It does not certify marketplace channels, order or refund workflows, a generative model, or production capacity.
+
+## Credits
+
+Isle Desk builds on [Tencent/WeKnora](https://github.com/Tencent/WeKnora/tree/cab1b56dcb445d89c31da55ede317320efd8750b) and integrates [Chatwoot Community Edition](https://github.com/chatwoot/chatwoot) as a separate API service, tested with CE 4.21.0. This repository adds an agent inbox, a first-party text portal, store-scoped retrieval, a submission ledger and compatible migrations. It does not contain Chatwoot enterprise code.
+
+[License](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Component notices](frontend/product/OPEN-SOURCE-NOTICES.txt) · [Upstream reference](README.upstream.md)
