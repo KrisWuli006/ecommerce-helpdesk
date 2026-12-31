@@ -122,14 +122,23 @@ async function inspect() {
           {{ t('复制收件地址', 'Copy address') }}
         </button>
       </div>
-      <p>
+      <p class="proof-steps-text">
         {{
           t(
-            '先确认收件箱已通过 IMAP 或转发接通。再到对应站点的卖家平台，依次打开「设置 → 通知首选项 → 消息 → 买家消息」，添加本店地址。',
-            'Connect this inbox by IMAP or forwarding. On the correct Seller Central marketplace, open Settings → Notification Preferences → Messaging → Buyer Messages and add this address.',
+            '先确认收件箱已通过 IMAP 或转发接通，再到对应站点卖家平台配置买家消息收件地址：',
+            'Connect this inbox via IMAP or forwarding, then configure Buyer Messages on Seller Central:',
           )
         }}
       </p>
+      <div class="proof-path" aria-label="Seller Central path">
+        <span>{{ t('设置', 'Settings') }}</span>
+        <t-icon name="chevron-right" size="12px" />
+        <span>{{ t('通知首选项', 'Notification Preferences') }}</span>
+        <t-icon name="chevron-right" size="12px" />
+        <span>{{ t('消息', 'Messaging') }}</span>
+        <t-icon name="chevron-right" size="12px" />
+        <b>{{ t('买家消息', 'Buyer Messages') }}</b>
+      </div>
       <p>
         {{
           t(
@@ -282,8 +291,34 @@ async function inspect() {
 .proof-address code {
   user-select: all;
   overflow-wrap: anywhere;
+  font-family: var(--app-font-family-mono);
   color: var(--td-text-color-primary);
   font-size: var(--app-text-md);
+}
+.proof-steps-text {
+  margin-top: 10px;
+}
+.proof-path {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 6px 0 10px;
+  color: var(--td-text-color-secondary);
+}
+.proof-path span,
+.proof-path b {
+  font-size: var(--app-text-xs);
+  font-weight: 560;
+  padding: 2px 8px;
+  border-radius: var(--app-radius-sm);
+  background: var(--td-bg-color-secondarycontainer);
+  border: 1px solid var(--isle-border);
+}
+.proof-path b {
+  color: var(--isle-strong);
+  background: var(--isle-selected);
+  border-color: color-mix(in srgb, var(--isle-strong) 25%, var(--isle-border));
 }
 .proof-warn {
   color: var(--td-error-color);

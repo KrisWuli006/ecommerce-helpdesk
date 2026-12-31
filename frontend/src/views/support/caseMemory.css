@@ -140,6 +140,7 @@
   border-radius: var(--app-radius-xl);
   overflow: hidden;
   border: 1px solid var(--cm-line);
+  box-shadow: var(--isle-card-shadow);
 }
 .cm-toolbar,
 .cm-detail {
@@ -239,7 +240,7 @@
   border-radius: var(--app-radius-lg);
   background: var(--cm-bg);
   color: var(--td-text-color-primary);
-  box-shadow: 0 2px 5px color-mix(in srgb, var(--td-text-color-primary) 5%, transparent);
+  box-shadow: var(--isle-card-shadow);
 }
 .cm-shell .cm-node[data-tone='case'] {
   --dot: var(--isle-strong);

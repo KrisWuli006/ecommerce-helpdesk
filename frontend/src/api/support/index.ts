@@ -161,6 +161,10 @@ export interface HistoryPage {
   more: boolean
   pending?: Receipt
 }
+export interface SpecItem {
+  label: string
+  value: string
+}
 export interface Article {
   version?: string
   chunk_id: string
@@ -171,6 +175,24 @@ export interface Article {
   title: string
   chunk_index: number
   page?: number
+  category?: string
+  specs?: SpecItem[]
+}
+export type CopilotMode = 'draft' | 'rewrite' | 'translate'
+export type CopilotTone = 'professional' | 'warm' | 'concise'
+export type CopilotLang = 'auto' | 'zh' | 'en'
+export interface CopilotResult {
+  mode: CopilotMode
+  tone: CopilotTone
+  source_lang: 'zh' | 'en'
+  target_lang: 'zh' | 'en'
+  draft: string
+  translation?: string
+  grounded: boolean
+  engine: string
+  evidence: Article[]
+  specs?: SpecItem[]
+  note: string
 }
 export interface ConversationPage {
   conversations: SupportChat[]
@@ -303,6 +325,25 @@ export const supportAPI = {
     ).data,
   search: async (b: string, id: number, query: string, signal: AbortSignal) =>
     (await post<Envelope<Article[]>>(thread(b, id) + '/search', { query }, { signal })).data,
+  copilot: async (
+    b: string,
+    id: number,
+    payload: {
+      revision: string
+      mode: CopilotMode
+      tone?: CopilotTone
+      target_lang?: CopilotLang
+      draft?: string
+      chunk_id?: string
+    },
+    signal: AbortSignal,
+  ) =>
+    (
+      await post<Envelope<CopilotResult>>(thread(b, id) + '/copilot', payload, {
+        signal,
+        timeout: 20000,
+      })
+    ).data,
   source: (b: string, id: number, chunk: string, signal: AbortSignal) =>
     read<Article>(thread(b, id) + '/sources/' + encodeURIComponent(chunk), signal),
 }

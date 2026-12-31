@@ -7,8 +7,10 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/Tencent/WeKnora/internal/application/access"
+	"github.com/Tencent/WeKnora/internal/models/chat"
 	"github.com/Tencent/WeKnora/internal/support"
 	"github.com/Tencent/WeKnora/internal/types"
 	"github.com/Tencent/WeKnora/internal/types/interfaces"
@@ -39,7 +41,50 @@ func registerSupportRoutes(v1 *gin.RouterGroup, p RouterParams, g *rbacGuards) {
 	}
 	kb := supportKnowledge{p.KBService, p.ChunkService, p.KnowledgeService, p.SessionService}
 	service := support.New(strings.TrimSpace(os.Getenv("WEKNORA_CHATWOOT_CONFIG")), p.SupportDB, auth, kb)
+	if p.ModelService != nil {
+		service.SetCompleter(supportLLM{models: p.ModelService})
+	}
 	service.Register(v1, g.Viewer(), g.Contributor())
+}
+
+type supportLLM struct {
+	models interfaces.ModelService
+}
+
+func (l supportLLM) Complete(ctx context.Context, systemPrompt, userPrompt string) (string, bool) {
+	if l.models == nil {
+		return "", false
+	}
+	list, err := l.models.ListModels(ctx)
+	if err != nil {
+		return "", false
+	}
+	var chosen *types.Model
+	for _, m := range list {
+		if m == nil || m.Type != types.ModelTypeKnowledgeQA || m.Status != types.ModelStatusActive {
+			continue
+		}
+		if chosen == nil || m.IsDefault {
+			chosen = m
+		}
+	}
+	if chosen == nil {
+		return "", false
+	}
+	cctx, cancel := context.WithTimeout(ctx, 12*time.Second)
+	defer cancel()
+	client, err := l.models.GetChatModel(cctx, chosen.ID)
+	if err != nil || client == nil {
+		return "", false
+	}
+	resp, err := client.Chat(cctx, []chat.Message{
+		{Role: "system", Content: systemPrompt},
+		{Role: "user", Content: userPrompt},
+	}, &chat.ChatOptions{Temperature: 0.2, MaxTokens: 900})
+	if err != nil || resp == nil || strings.TrimSpace(resp.Content) == "" {
+		return "", false
+	}
+	return resp.Content, true
 }
 
 type supportKnowledge struct {

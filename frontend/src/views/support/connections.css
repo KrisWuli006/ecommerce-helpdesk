@@ -29,6 +29,7 @@
   border: 1px solid var(--mc-line);
   border-radius: var(--isle-radius-card);
   background: var(--mc-bg);
+  box-shadow: var(--isle-card-shadow);
   min-width: 0;
 }
 .mc-stores {
@@ -229,7 +230,9 @@
   gap: 14px 24px;
 }
 .mc-details dd {
-  font-weight: 540;
+  font-weight: 560;
+  font-family: var(--app-font-family-mono);
+  font-size: var(--app-text-md);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
   line-height: 1.55;
@@ -284,22 +287,69 @@
   margin-top: 10px;
 }
 .mc-seat {
+  position: relative;
   margin-top: 12px;
-  padding: 12px 14px;
+  padding: 13px 15px;
   border: 1px solid var(--mc-line);
   border-radius: var(--app-radius-lg);
   cursor: pointer;
+  transition:
+    border-color var(--app-motion-fast),
+    background var(--app-motion-fast);
+}
+.mc-seat:hover {
+  border-color: color-mix(in srgb, var(--mc-link) 28%, var(--mc-line));
+  background: var(--isle-surface);
 }
 .mc-seat:has(input:checked) {
-  border-color: color-mix(in srgb, var(--mc-link) 32%, var(--mc-line));
-  background: color-mix(in srgb, var(--isle-selected) 31%, var(--mc-bg));
+  border-color: color-mix(in srgb, var(--mc-link) 38%, var(--mc-line));
+  background: color-mix(in srgb, var(--isle-selected) 44%, var(--mc-bg));
 }
-.mc-seat input {
-  width: 16px;
-  height: 16px;
-  accent-color: var(--isle-button);
+.mc-seat-native {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+.mc-seat-check {
+  width: 20px;
+  height: 20px;
   flex: none;
-  cursor: pointer;
+  border-radius: var(--app-radius-sm);
+  border: 1.5px solid var(--td-component-border);
+  background: var(--mc-bg);
+  color: white;
+  display: grid;
+  place-items: center;
+  transition:
+    background var(--app-motion-fast),
+    border-color var(--app-motion-fast);
+}
+.mc-seat-check.on {
+  background: var(--isle-button);
+  border-color: var(--isle-button);
+}
+.mc-seat:has(.mc-seat-native:focus-visible) .mc-seat-check {
+  outline: 2px solid var(--isle-strong);
+  outline-offset: 2px;
+}
+.mc-seat-info {
+  min-width: 0;
+  flex: 1;
+}
+.mc-seat-perms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 5px;
+}
+.mc-perm-tag {
+  font-size: var(--app-text-xs);
+  padding: 2px 8px;
+  border-radius: var(--app-radius-pill);
+  background: var(--td-bg-color-secondarycontainer);
+  color: var(--mc-sub);
 }
 .mc-seat em {
   margin-left: auto;

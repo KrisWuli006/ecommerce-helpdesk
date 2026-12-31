@@ -19,15 +19,17 @@ import (
 )
 
 type Article struct {
-	Version    string `json:"version,omitempty"`
-	ChunkID    string `json:"chunk_id"`
-	DocumentID string `json:"document_id"`
-	KBID       string `json:"knowledge_base_id"`
-	KBName     string `json:"knowledge_base"`
-	Title      string `json:"title"`
-	Content    string `json:"content"`
-	Index      int    `json:"chunk_index"`
-	Page       int    `json:"page,omitempty"`
+	Version    string     `json:"version,omitempty"`
+	ChunkID    string     `json:"chunk_id"`
+	DocumentID string     `json:"document_id"`
+	KBID       string     `json:"knowledge_base_id"`
+	KBName     string     `json:"knowledge_base"`
+	Title      string     `json:"title"`
+	Content    string     `json:"content"`
+	Index      int        `json:"chunk_index"`
+	Page       int        `json:"page,omitempty"`
+	Category   string     `json:"category,omitempty"`
+	Specs      []SpecItem `json:"specs,omitempty"`
 }
 type Knowledge interface {
 	Search(context.Context, Grant, string) ([]Article, error)
@@ -40,6 +42,7 @@ type API struct {
 	db           *gorm.DB
 	client       *client
 	knowledge    Knowledge
+	completer    CopilotModel
 	authenticate Authenticator
 }
 
@@ -112,6 +115,7 @@ func (a *API) Register(v1 *gin.RouterGroup, viewer, contributor gin.HandlerFunc)
 	chat.POST("/memory/recall", a.scoped(a.recall, false))
 	chat.POST("/memory", contributor, a.scoped(a.updateMemory, true))
 	chat.POST("/amazon/order", contributor, a.scoped(a.amazonOrder, true))
+	chat.POST("/copilot", contributor, a.scoped(a.copilot, true))
 	chat.GET("/snippets", a.scoped(a.snippets, false))
 	chat.GET("/sources/:chunk", a.scoped(a.source, false))
 	for endpoint, kind := range map[string]string{"replies": "reply", "claim": "claim", "status": "status"} {
@@ -385,7 +389,7 @@ func (a *API) search(c *gin.Context, s *session, id int64) error {
 	if _, err := s.detail(ctx, id); err != nil {
 		return err
 	}
-	refs, err := a.knowledge.Search(ctx, s.grant, query)
+	refs, err := a.knowledge.Search(ctx, s.grant, crossLingualQuery(query))
 	if err != nil {
 		return fail(503, "KNOWLEDGE_SEARCH_FAILED")
 	}
@@ -394,6 +398,9 @@ func (a *API) search(c *gin.Context, s *session, id int64) error {
 	}
 	if refs == nil {
 		refs = []Article{}
+	}
+	for i := range refs {
+		refs[i] = annotateArticle(refs[i])
 	}
 	respond(c, refs)
 	return nil
@@ -416,6 +423,7 @@ func (a *API) source(c *gin.Context, s *session, id int64) error {
 	}
 	record := *ref
 	record.Version = articleDigest(ref)
+	record = annotateArticle(record)
 	respond(c, record)
 	return nil
 }

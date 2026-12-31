@@ -527,14 +527,17 @@ onBeforeUnmount(() => {
             }}
           </p>
           <label v-for="seat in shop.seats" :key="seat.key" class="mc-seat">
-            <input type="checkbox" :value="seat.key" v-model="review" :disabled="running || !ready" />
-            <span
+            <input type="checkbox" class="mc-seat-native" :value="seat.key" v-model="review" :disabled="running || !ready" />
+            <span class="mc-seat-check" :class="{ on: review.includes(seat.key) }" aria-hidden="true">
+              <t-icon v-if="review.includes(seat.key)" name="check" size="13px" />
+            </span>
+            <span class="mc-seat-info"
               ><strong>{{ seat.label }}</strong
-              ><small
-                >{{ t('查看来信', 'View mail') }}
-                {{ seat.review ? t(' · 核对订单与草稿', ' · Order checks and drafts') : '' }}
-                {{ seat.manage ? t(' · 接手与解决', ' · Claim and resolve') : '' }}</small
-              ></span
+              ><small class="mc-seat-perms">
+                <span class="mc-perm-tag">{{ t('查看来信', 'View mail') }}</span>
+                <span v-if="seat.review" class="mc-perm-tag">{{ t('核对订单与草稿', 'Order checks & drafts') }}</span>
+                <span v-if="seat.manage" class="mc-perm-tag">{{ t('接手与解决', 'Claim & resolve') }}</span>
+              </small></span
             >
             <em v-if="seat.active">{{ t('接待中', 'Active') }}</em>
           </label>

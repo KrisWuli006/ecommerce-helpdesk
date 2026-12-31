@@ -318,38 +318,35 @@
 }
 .wk-tabs {
   display: flex;
-  gap: 18px;
+  gap: 4px;
   margin: 12px 0 0;
-  border-bottom: 1px solid var(--line);
+  padding: 4px;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: var(--app-radius-lg);
 }
 .wk-tabs button {
   position: relative;
-  padding: 9px 2px 12px;
+  flex: 1;
+  padding: 7px 6px;
   text-align: center;
   font-size: var(--app-text-md);
-  font-weight: 500;
+  font-weight: 520;
   color: var(--sub);
+  border-radius: var(--app-radius-md);
   white-space: nowrap;
 }
 .wk-tabs button::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 -1px;
-  height: 2px;
-  background: var(--accent);
-  scale: 0 1;
-  transition: scale var(--app-motion-base) ease;
-  border-radius: var(--app-radius-xs);
+  display: none;
 }
 .wk-tabs button.active {
   font-weight: 620;
   color: var(--accent);
+  background: var(--paper);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--fg) 8%, transparent);
 }
-.wk-tabs button.active::after {
-  scale: 1;
-}
-.wk-tabs button:hover {
-  color: var(--accent);
+.wk-tabs button:hover:not(.active) {
+  color: var(--fg);
 }
 .wk-queue {
   padding: 10px 0 5px;
@@ -399,9 +396,13 @@
   flex: none;
 }
 .wk-waiting {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 5px;
+  padding: 1px 7px;
+  border-radius: var(--app-radius-pill);
+  background: color-mix(in srgb, var(--warn) 13%, transparent);
+  font-weight: 560;
 }
 .wk-draft,
 .wk-ticket small.wk-waiting {
@@ -409,6 +410,17 @@
 }
 .wk-support .wk-draft {
   color: var(--accent);
+  padding: 1px 7px;
+  border-radius: var(--app-radius-pill);
+  background: var(--tint);
+  font-weight: 560;
+}
+.wk-ticket-meta small.wk-channel-chip {
+  padding: 1px 7px;
+  border-radius: var(--app-radius-pill);
+  background: var(--soft);
+  color: var(--sub);
+  font-weight: 520;
 }
 .wk-ticket-meta small.wk-row {
   gap: 4px;
@@ -457,18 +469,19 @@
   display: flex;
   gap: 12px;
   align-items: flex-start;
-  padding: 14px 11px;
-  margin: 3px 0;
+  padding: 13px 12px;
+  margin: 4px 0;
   position: relative;
+  border: 1px solid transparent;
   border-radius: var(--app-radius-xl);
   isolation: isolate;
 }
 .wk-ticket::before {
   content: '';
   position: absolute;
-  left: 0;
-  top: 25%;
-  height: 50%;
+  left: 2px;
+  top: 22%;
+  height: 56%;
   width: 3px;
   border-radius: var(--app-radius-sm);
   background: var(--isle-button);
@@ -479,10 +492,12 @@
   scale: 1;
 }
 .wk-ticket:hover {
-  background: var(--canvas);
+  background: var(--isle-surface);
+  border-color: var(--line);
 }
 .wk-ticket.active {
   background: var(--tint);
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--line));
 }
 .wk-ticket.active b {
   color: var(--accent-ink);
@@ -582,13 +597,14 @@
 .wk-head {
   gap: 10px;
   flex: none;
-  height: 72px;
-  padding: 0 clamp(16px, 2.25cqw, 35px);
+  height: 70px;
+  padding: 0 clamp(16px, 2.25cqw, 30px);
   border-bottom: 1px solid var(--line);
+  background: var(--paper);
 }
 .wk-head strong {
   font-size: var(--app-text-xl);
-  font-weight: 600;
+  font-weight: 630;
 }
 .wk-person {
   gap: 12px;
@@ -597,10 +613,32 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 .wk-person-text > .wk-row {
-  align-items: baseline;
+  align-items: center;
+  gap: 7px;
+}
+.wk-head-id {
+  font-family: var(--app-font-family-mono);
+}
+.wk-head-sub {
+  gap: 6px;
+}
+.wk-channel-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--app-text-xs);
+  font-weight: 580;
+  padding: 1px 7px;
+  border-radius: var(--app-radius-pill);
+  background: var(--soft);
+  color: var(--sub);
+  white-space: nowrap;
+}
+.wk-channel-badge.amazon {
+  background: var(--tint);
+  color: var(--accent);
 }
 .wk-person .wk-row small {
   white-space: nowrap;
@@ -718,8 +756,12 @@
 .wk-thread-wait {
   align-items: center;
   display: flex;
-  gap: 4px;
-  font-size: var(--app-text-sm);
+  gap: 5px;
+  font-size: var(--app-text-xs);
+  font-weight: 580;
+  padding: 4px 10px;
+  border-radius: var(--app-radius-pill);
+  background: color-mix(in srgb, var(--warn) 12%, var(--paper));
   color: var(--warn);
   white-space: nowrap;
   margin-right: 4px;
@@ -1159,15 +1201,86 @@
 .wk-hit {
   margin: 0 0 13px;
   padding: 15px;
+  background: var(--paper);
   border: 1px solid var(--line);
   border-radius: var(--isle-radius-card);
+  box-shadow: var(--isle-card-shadow);
   transition:
     box-shadow var(--app-motion-base),
     border-color var(--app-motion-base);
 }
 .wk-hit:hover {
-  box-shadow: 0 5px 16px #263a780a;
+  box-shadow: var(--shadow);
   border-color: var(--edge);
+}
+.wk-results-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.wk-cat-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.wk-cat-bar button {
+  padding: 4px 9px;
+  border-radius: var(--app-radius-pill);
+  font-size: var(--app-text-xs);
+  font-weight: 540;
+  color: var(--sub);
+  background: var(--soft);
+  border: 1px solid transparent;
+}
+.wk-cat-bar button[aria-selected='true'] {
+  background: var(--tint);
+  color: var(--accent);
+  border-color: var(--edge);
+}
+.wk-hit-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.wk-cat-tag {
+  font-size: var(--app-text-xs);
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--app-radius-pill);
+  background: var(--tint);
+  color: var(--accent);
+}
+.wk-spec-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 4px;
+}
+.wk-spec-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: var(--app-radius-sm);
+  background: var(--isle-surface);
+  border: 1px solid var(--line);
+  font-size: var(--app-text-xs);
+  color: var(--fg);
+}
+.wk-spec-chip b {
+  font-weight: 600;
+  color: var(--accent);
+}
+.wk-hit-actions {
+  gap: 10px;
+}
+.wk-hit-copilot {
+  padding: 3px 9px;
+  border-radius: var(--app-radius-pill);
+  background: var(--tint);
 }
 .wk-hit small {
   margin-top: 4px;
@@ -1378,6 +1491,227 @@
     font-size: var(--app-text-sm);
   }
 }
+/* Copilot Assist Strip & Bilingual Preview Card */
+.wk-copilot {
+  margin-bottom: 10px;
+  border-radius: var(--isle-radius-card);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: var(--isle-card-shadow);
+  padding: 10px 13px;
+}
+.wk-copilot-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.wk-copilot-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--app-text-md);
+}
+.wk-copilot-spark {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--app-radius-md);
+  display: grid;
+  place-items: center;
+  background: var(--tint);
+  color: var(--accent);
+}
+.wk-copilot-badge {
+  font-size: var(--app-text-xs);
+  font-weight: 560;
+  padding: 1px 7px;
+  border-radius: var(--app-radius-pill);
+  background: var(--soft);
+  color: var(--sub);
+}
+.wk-copilot-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.wk-segmented {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: var(--app-radius-md);
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  gap: 2px;
+}
+.wk-segmented button {
+  padding: 3px 8px;
+  border-radius: var(--app-radius-sm);
+  font-size: var(--app-text-xs);
+  font-weight: 540;
+  color: var(--sub);
+}
+.wk-segmented button[aria-pressed='true'] {
+  background: var(--paper);
+  color: var(--accent);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--fg) 8%, transparent);
+}
+.wk-copilot-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: var(--app-radius-md);
+  font-size: var(--app-text-sm);
+  font-weight: 560;
+  background: var(--paper);
+  color: var(--sub);
+  border: 1px solid var(--line);
+}
+.wk-copilot-btn:hover:not(:disabled) {
+  background: var(--soft);
+  color: var(--fg);
+}
+.wk-copilot-btn.primary {
+  background: var(--tint);
+  color: var(--accent);
+  border-color: var(--edge);
+}
+.wk-copilot-btn.primary:hover:not(:disabled) {
+  background: var(--edge);
+}
+.wk-copilot-btn.solid {
+  background: var(--isle-button);
+  color: white;
+  border-color: transparent;
+}
+.wk-copilot-btn.solid:hover:not(:disabled) {
+  background: var(--td-brand-color-active);
+}
+.wk-copilot-error {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
+  padding: 7px 10px;
+  border-radius: var(--app-radius-md);
+  background: color-mix(in srgb, var(--red) 10%, var(--paper));
+  color: var(--red);
+  font-size: var(--app-text-sm);
+}
+.wk-copilot-card {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  animation: wk-rise var(--app-motion-fast) ease-out;
+}
+.wk-copilot-card-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.wk-copilot-engine {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--app-text-xs);
+  font-weight: 600;
+  color: var(--mint);
+  background: var(--isle-success-bg);
+  padding: 2px 8px;
+  border-radius: var(--app-radius-pill);
+}
+.wk-copilot-lang-chip {
+  font-size: var(--app-text-xs);
+  font-weight: 560;
+  color: var(--accent);
+  background: var(--tint);
+  padding: 2px 8px;
+  border-radius: var(--app-radius-pill);
+}
+.wk-copilot-card-cta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.wk-copilot-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  max-height: 210px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.wk-copilot-grid.single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.wk-copilot-pane {
+  padding: 9px 11px;
+  border-radius: var(--app-radius-lg);
+  background: var(--isle-surface);
+  border: 1px solid var(--line);
+}
+.wk-copilot-pane.muted {
+  background: var(--canvas);
+}
+.wk-copilot-pane small {
+  display: block;
+  margin-bottom: 4px;
+  font-size: var(--app-text-xs);
+  font-weight: 600;
+  color: var(--accent);
+}
+.wk-copilot-pane.muted small {
+  color: var(--sub);
+}
+.wk-copilot-pane p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--app-text-md);
+  line-height: 1.6;
+  color: var(--fg);
+}
+.wk-copilot-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+.wk-cite-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: var(--app-text-xs);
+  color: var(--muted);
+}
+.wk-cite-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--app-radius-pill);
+  background: var(--tint);
+  color: var(--accent);
+  font-size: var(--app-text-xs);
+  font-weight: 540;
+}
+.wk-cite-pill:hover {
+  background: var(--edge);
+}
+.wk-copilot-note {
+  margin-top: 7px;
+  font-size: var(--app-text-xs);
+  color: var(--muted);
+}
+@container thread (max-width:650px) {
+  .wk-copilot-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .wk-support.wk-support * {
     animation: none;

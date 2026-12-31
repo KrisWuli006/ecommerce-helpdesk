@@ -244,15 +244,17 @@ defineExpose({ move, focus: () => filterInput.value?.focus() })
           <span class="wk-row wk-ticket-meta">
             <small v-if="desk.hasDraft(c.id)" class="wk-draft">{{ t('草稿', 'Draft') }}</small>
             <small v-else-if="isWaiting(c)" class="wk-waiting"
-              ><i></i>{{ t('等待 ', 'Waiting ') }}{{ waitingLabel(c.waiting_since, now, zh) }}</small
+              ><i></i>{{ t('等待 ', 'Wait ') }}{{ waitingLabel(c.waiting_since, now, zh) }}</small
             >
-            <small v-else class="wk-row"
-              ><t-icon :name="c.status === 'resolved' ? 'check-circle' : 'chat-message'" size="13px" />{{
+            <small v-else class="wk-row wk-channel-chip"
+              ><t-icon :name="c.status === 'resolved' ? 'check-circle' : 'chat-message'" size="12px" />{{
                 c.status === 'resolved'
                   ? t('已解决', 'Resolved')
-                  : c.channel === 'WebWidget'
-                    ? t('网站会话', 'Website')
-                    : c.channel || t('在线咨询', 'Chat')
+                  : binding?.amazon
+                    ? `Amazon ${binding.amazon.site}`
+                    : c.channel === 'WebWidget'
+                      ? t('网站会话', 'Website')
+                      : c.channel || t('在线咨询', 'Chat')
               }}</small
             >
             <span class="wk-cut wk-tag" v-if="c.labels?.length">{{ c.labels[0] }}</span>

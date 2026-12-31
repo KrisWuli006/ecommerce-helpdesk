@@ -1,17 +1,17 @@
 :root {
   color-scheme: light;
-  --ink: #172341;
-  --muted: #63718a;
-  --edge: #dce3f1;
-  --base: #f3f6fc;
-  --paper: white;
-  --wash: #f3f6ff;
-  --primary: #4058db;
-  --soft: #edf0ff;
-  --live: #168466;
-  --warn: #915510;
-  --alert: #fff5db;
-  --shadow: 0 22px 80px -32px #294b8b3d, 0 2px 4px #18234605;
+  --ink: #111b30;
+  --muted: #5d6c87;
+  --edge: #dfe5f1;
+  --base: #f1f4f9;
+  --paper: #ffffff;
+  --wash: #f5f7fc;
+  --primary: #3550d4;
+  --soft: #eaf0ff;
+  --live: #0b8562;
+  --warn: #945608;
+  --alert: #fff6df;
+  --shadow: 0 24px 72px -30px #10214830, 0 2px 8px #1021480a;
   font:
     15px/1.6 -apple-system,
     BlinkMacSystemFont,
@@ -24,22 +24,22 @@
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --ink: #edf1ff;
-    --base: #101726;
-    --paper: #192237;
-    --wash: #202d46;
-    --edge: #303e57;
-    --muted: #a3b1c9;
-    --primary: #a8baff;
-    --soft: #303e69;
-    --live: #79e0c0;
-    --alert: #422f15;
-    --warn: #ffcd92;
-    --shadow: none;
+    --ink: #f0f4ff;
+    --base: #090e19;
+    --paper: #131c2e;
+    --wash: #1b263e;
+    --edge: #273552;
+    --muted: #93a4c4;
+    --primary: #9bb1ff;
+    --soft: #1e2d52;
+    --live: #4be3ae;
+    --alert: #352714;
+    --warn: #ffca7d;
+    --shadow: 0 24px 64px -20px #02061299;
   }
   .horizon {
-    opacity: 0.7;
-    filter: brightness(0.69) saturate(1.25);
+    opacity: 0.56;
+    filter: brightness(0.75) saturate(1.15);
   }
 }
 * {
@@ -209,15 +209,17 @@ nav button {
   place-content: center;
   text-align: center;
   justify-items: center;
-  background: color-mix(in srgb, var(--paper) 89%, transparent);
-  backdrop-filter: blur(16px);
-  padding: 17px 4px 13px;
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  backdrop-filter: blur(18px);
+  border: 1px solid color-mix(in srgb, var(--edge) 80%, transparent);
+  padding: 17px 6px 13px;
   border-radius: 16px;
   flex: 1;
   color: var(--ink);
-  font-weight: 550;
+  font-weight: 560;
   font-size: 14px;
   white-space: nowrap;
+  box-shadow: 0 4px 14px -6px #10214814;
 }
 nav small {
   font-size: 11px;
@@ -226,7 +228,8 @@ nav small {
 }
 nav button:hover {
   background: var(--paper);
-  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--primary) 35%, var(--edge));
+  transform: translateY(-2px);
 }
 nav button svg {
   color: var(--primary);
@@ -364,22 +367,26 @@ dialog p {
 }
 .turn.mine p {
   border-radius: 16px 5px 16px 16px;
-  background: #4058d9;
+  background: #3550d4;
   color: white;
+  box-shadow: 0 4px 12px -4px #3550d444;
 }
 #compose {
   border: 1px solid var(--edge);
-  border-radius: 17px;
+  border-radius: 18px;
   margin: 0 19px 19px;
-  padding: 10px 13px;
+  padding: 10px 14px;
+  background: var(--wash);
   flex: none;
   transition:
     border-color 0.2s,
+    background 0.2s,
     box-shadow 0.2s;
 }
 #compose:focus-within {
+  background: var(--paper);
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 10%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 12%, transparent);
 }
 textarea {
   background: none;

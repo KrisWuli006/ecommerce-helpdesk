@@ -98,8 +98,9 @@ async function lookup() {
       <router-link class="az-back" to="/platform/amazon"
         ><t-icon name="arrow-left" />{{ t('多店队列', 'All stores') }}</router-link
       >
-      <strong>Amazon · {{ store.site }}</strong
-      ><span>{{ mode }}</span>
+      <span class="az-site-pill">{{ store.site }}</span>
+      <strong>Amazon · {{ store.site }}</strong>
+      <span class="az-mode-pill">{{ mode }}</span>
       <button
         v-if="canReview && store.mode !== 'inbox'"
         class="wk-link"
@@ -119,13 +120,13 @@ async function lookup() {
       }}</a>
     </div>
     <div v-if="record" class="az-facts" role="status">
-      <b>{{ t('尾号', 'Ends in') }} {{ record.number_suffix }}</b>
-      <span>{{
+      <b class="az-order-suffix">{{ t('尾号', 'Ends in') }} {{ record.number_suffix }}</b>
+      <span class="az-fulfill-pill">{{
         record.fulfilled_by === 'AMAZON' ? 'FBA' : record.fulfilled_by === 'MERCHANT' ? 'FBM' : '—'
       }}</span>
-      <span>{{ t(states[record.status] || '待核对', record.status) }}</span>
-      <span>{{ record.quantity }} {{ t('件', 'units') }}</span>
-      <span v-if="record.asins.length">ASIN · {{ record.asins.join(' / ') }}</span>
+      <span class="az-state-pill" :data-status="record.status">{{ t(states[record.status] || '待核对', record.status) }}</span>
+      <span class="az-unit-pill">{{ record.quantity }} {{ t('件', 'units') }}</span>
+      <span v-if="record.asins.length" class="az-asin-pill">ASIN · {{ record.asins.join(' / ') }}</span>
     </div>
     <p v-if="record?.action_state === 'checked'">
       {{ t('平台返回的支持动作', 'Supported actions') }}：{{

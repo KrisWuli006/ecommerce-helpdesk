@@ -13,9 +13,10 @@ const props = defineProps<{
   insertable: boolean
   revision: string
 }>()
-const emit = defineEmits<{ close: []; insert: [value: string]; pin: [value: Article]; revoked: [] }>()
+const emit = defineEmits<{ close: []; insert: [value: string]; pin: [value: Article]; revoked: []; draftFrom: [chunkId: string] }>()
 const { locale } = useI18n()
 const t = (c: string, en: string) => (locale.value.startsWith('zh') ? c : en)
+const activeCategory = ref<'all' | 'exchange_return' | 'sizing_specs' | 'shipping_invoice'>('all')
 const input = ref<HTMLInputElement>()
 const submittedQuery = ref('')
 const restored = ref<Recall>()
@@ -41,6 +42,25 @@ const target = computed(() =>
       }
     : null,
 )
+const categories = computed(() => [
+  { key: 'all' as const, label: t('全部', 'All') },
+  { key: 'exchange_return' as const, label: t('退换售后', 'Returns') },
+  { key: 'sizing_specs' as const, label: t('尺码规格', 'Specs') },
+  { key: 'shipping_invoice' as const, label: t('物流发票', 'Shipping') },
+])
+const categoryLabel = (c?: string) =>
+  c === 'exchange_return'
+    ? t('退换售后', 'Returns')
+    : c === 'sizing_specs'
+      ? t('尺码规格', 'Specs')
+      : c === 'shipping_invoice'
+        ? t('物流发票', 'Shipping')
+        : ''
+const visibleResults = computed(() =>
+  activeCategory.value === 'all'
+    ? results.value
+    : results.value.filter((r) => r.category === activeCategory.value),
+)
 function reset() {
   control?.abort()
   results.value = []
@@ -53,6 +73,7 @@ function reset() {
   fragment.value = ''
   warning.value = ''
   looking.value = false
+  activeCategory.value = 'all'
 }
 watch(
   () => props.revision,
@@ -207,7 +228,28 @@ async function reopen(item: MemoryItem) {
     if (control === ctrl) looking.value = false
   }
 }
-defineExpose({ back, lookup, prepare, resume, reopen })
+async function openChunk(chunkId: string) {
+  if (!chunkId) return
+  await open({ chunk_id: chunkId, document_id: '', knowledge_base_id: '', knowledge_base: '', title: '', content: '', chunk_index: 0 }, 'show').catch(() => {})
+}
+async function openDirect(chunkId: string) {
+  control?.abort()
+  const ctrl = (control = new AbortController())
+  looking.value = true
+  warning.value = ''
+  try {
+    const src = await api.source(props.binding, props.conversation, chunkId, ctrl.signal)
+    if (!ctrl.signal.aborted) {
+      source.value = src
+      original.value = false
+    }
+  } catch (e) {
+    if (!ctrl.signal.aborted) handleError(e)
+  } finally {
+    if (control === ctrl) looking.value = false
+  }
+}
+defineExpose({ back, lookup, prepare, resume, reopen, openDirect, openChunk })
 </script>
 <template>
   <section class="wk-knowledge">
@@ -342,26 +384,51 @@ defineExpose({ back, lookup, prepare, resume, reopen })
               : t('输入关键词，或选用上面的客户问题。', 'Enter a query or use the last question.')
           }}
         </div>
-        <div v-if="results.length && !looking" class="wk-results-count" role="status">
-          {{ t('检索结果', 'Results') }} · {{ results.length }}
+        <div v-if="results.length && !looking" class="wk-results-head">
+          <div class="wk-results-count" role="status">
+            {{ t('检索结果', 'Results') }} · {{ visibleResults.length }}
+          </div>
+          <div class="wk-cat-bar" role="tablist" :aria-label="t('知识分类筛选', 'Filter by category')">
+            <button
+              v-for="cat in categories"
+              :key="cat.key"
+              type="button"
+              role="tab"
+              :aria-selected="activeCategory === cat.key"
+              @click="activeCategory = cat.key"
+            >
+              {{ cat.label }}
+            </button>
+          </div>
         </div>
-        <article class="wk-hit" v-for="hit in results" :key="hit.chunk_id">
-          <small v-if="restored">{{
-            restored.pinned.some((p) => p.chunk_id === hit.chunk_id)
-              ? t('上次依据 · 已复核', 'Revalidated pin')
-              : t('本次检索 · 待确认', 'New search · review')
-          }}</small>
+        <article class="wk-hit" v-for="hit in visibleResults" :key="hit.chunk_id">
+          <div class="wk-hit-top" v-if="restored || categoryLabel(hit.category)">
+            <span v-if="categoryLabel(hit.category)" class="wk-cat-tag">{{ categoryLabel(hit.category) }}</span>
+            <small v-if="restored" class="push">{{
+              restored.pinned.some((p) => p.chunk_id === hit.chunk_id)
+                ? t('上次依据 · 已复核', 'Revalidated pin')
+                : t('本次检索 · 待确认', 'New search · review')
+            }}</small>
+          </div>
           <strong v-html="highlightText(hit.title, submittedQuery)"></strong
           ><small>{{ hit.knowledge_base }}</small>
+          <div v-if="hit.specs?.length" class="wk-spec-row">
+            <span v-for="sp in hit.specs" :key="sp.label + ':' + sp.value" class="wk-spec-chip">
+              <b>{{ sp.label }}</b>{{ sp.value }}
+            </span>
+          </div>
           <p>
             <span v-html="highlightText(hit.content.replace(/\s+/g, ' '), submittedQuery)"></span>
           </p>
-          <div class="wk-row">
+          <div class="wk-row wk-hit-actions">
             <button class="wk-link" @click="open(hit, 'show')">
               {{ t('查看原文', 'View source') }} <t-icon name="chevron-right" />
             </button>
-            <button class="wk-link push" v-if="insertable" @click="open(hit, 'pick')">
-              {{ t('插入摘录', 'Use excerpt') }}
+            <button v-if="insertable" class="wk-link push" @click="open(hit, 'pick')">
+              {{ t('插入摘录', 'Excerpt') }}
+            </button>
+            <button v-if="insertable" class="wk-link wk-hit-copilot" @click="emit('draftFrom', hit.chunk_id)">
+              <t-icon name="ai-edit-1" size="13px" />{{ t('拟稿', 'Draft') }}
             </button>
           </div>
         </article>

@@ -5,7 +5,7 @@ import {avatarColor,formatTime} from './state'
 import type {Message} from '@/api/support'
 
 const props = defineProps<{message:Message;customer:string;knowledge:boolean;showId:boolean}>()
-const emit = defineEmits<{prepare:[value:string];notice:[text:string]}>()
+const emit = defineEmits<{prepare:[value:string];notice:[text:string];draft:[]}>()
 const {locale} = useI18n()
 const t = (cn:string,en:string)=>locale.value.startsWith('zh') ? cn : en
 const text = ref<HTMLElement>()
@@ -63,6 +63,10 @@ async function copy() {
         <button class="wk-link" v-if="knowledge && !outgoing" @mousedown.prevent @click="emit('prepare',content())"
           :title="t('先选中文字可仅带入选区，核对后再检索','Select part of the message to use it as a query')">
           <t-icon name="book-open" size="14px"/>{{ t('用这句查知识','Look up') }}
+        </button>
+        <button class="wk-link" v-if="!outgoing" @mousedown.prevent @click="emit('draft')"
+          :title="t('按店铺知识生成建议草稿（不自动发送）','Suggest grounded reply (never auto-sends)')">
+          <t-icon name="ai-edit-1" size="14px"/>{{ t('AI 拟稿','Copilot') }}
         </button>
         <button class="wk-link" @mousedown.prevent @click="copy" :aria-label="t('复制消息','Copy message')">
           <t-icon name="copy" size="14px"/>{{t('复制','Copy')}}

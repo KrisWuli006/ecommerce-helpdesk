@@ -278,13 +278,38 @@ onBeforeUnmount(() => {
         <button
           v-for="item in counters"
           :key="item.key"
+          :data-tone="item.key"
           @click="scope = item.key"
           :aria-pressed="scope === item.key"
         >
-          <div>
-            <t-icon :name="item.icon" /><span>{{ item.label }}</span>
+          <div class="az-count-label">
+            <span class="az-count-icon"><t-icon :name="item.icon" /></span>
+            <span>{{ item.label }}</span>
           </div>
           <b>{{ item.count }}</b>
+        </button>
+      </div>
+      <div v-if="loaded.length > 1" class="az-store-bar" role="group" :aria-label="t('快速按店铺切换', 'Quick store filter')">
+        <button
+          type="button"
+          class="az-store-pill"
+          :aria-pressed="selected === ''"
+          @click="selected = ''"
+        >
+          <span>{{ t('全部站点', 'All marketplaces') }}</span>
+          <b>{{ loaded.reduce((acc, s) => acc + s.rows.length, 0) }}</b>
+        </button>
+        <button
+          v-for="s in loaded"
+          :key="s.box.id"
+          type="button"
+          class="az-store-pill"
+          :aria-pressed="selected === s.box.id"
+          @click="selected = selected === s.box.id ? '' : s.box.id"
+        >
+          <i class="az-site-dot" :data-site="s.box.amazon.site">{{ s.box.amazon.site }}</i>
+          <span>{{ s.box.name }}</span>
+          <b>{{ s.rows.length }}{{ s.more ? '+' : '' }}</b>
         </button>
       </div>
       <div class="az-table" v-if="visible.length" :aria-busy="loading">
@@ -299,7 +324,13 @@ onBeforeUnmount(() => {
           ><span>{{ t('回复提醒', 'Internal target') }}</span
           ><span></span>
         </div>
-        <button class="az-grid az-row" v-for="row in shown" :key="row.key" @click="open(row)">
+        <button
+          class="az-grid az-row"
+          :data-priority="priority(row, now)"
+          v-for="row in shown"
+          :key="row.key"
+          @click="open(row)"
+        >
           <div class="az-preview">
             <span class="az-avatar" :data-site="row.box.amazon.site" aria-hidden="true">{{
               Array.from(row.chat.customer)[0]?.toUpperCase() || '?'

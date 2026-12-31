@@ -1,20 +1,21 @@
-/* A single color scale for navigation, forms, dialogs and the operational desk.
-   Keep component semantics (warning/error/success) independent of the brand. */
+/* A cohesive design system for navigation, forms, dialogs and the operational desk.
+   Keep semantic tokens (warning/error/success) independent of the brand ramp. */
 :root:root[theme-mode] {
   --isle-radius-hero: 26px;
-  --isle-radius-card: 16px;
-  --isle-radius-panel: 20px;
-  --isle-lift: 0 12px 40px -10px #172d5b29, 0 2px 8px #172d5b09;
-  --td-brand-color-1: #eff2ff;
-  --td-brand-color-2: #e0e7ff;
-  --td-brand-color-3: #c5ceff;
-  --td-brand-color-4: #99a8fb;
-  --td-brand-color-5: #586feb;
-  --td-brand-color-6: #4058d9;
-  --td-brand-color-7: #3448bd;
-  --td-brand-color-8: #303f9b;
-  --td-brand-color-9: #263686;
-  --td-brand-color-10: #1c2862;
+  --isle-radius-card: 14px;
+  --isle-radius-panel: 18px;
+  --isle-lift: 0 14px 36px -12px #10214824, 0 2px 8px #1021480a;
+  --isle-card-shadow: 0 1px 2px #0f1b3808, 0 4px 12px -4px #0f1b380c;
+  --td-brand-color-1: #eef2ff;
+  --td-brand-color-2: #dde5ff;
+  --td-brand-color-3: #becbff;
+  --td-brand-color-4: #8ea5fb;
+  --td-brand-color-5: #4c68e6;
+  --td-brand-color-6: #3550d4;
+  --td-brand-color-7: #2940b8;
+  --td-brand-color-8: #243794;
+  --td-brand-color-9: #1c2c76;
+  --td-brand-color-10: #152157;
   --td-brand-color: var(--td-brand-color-6);
   --td-brand-color-hover: var(--td-brand-color-5);
   --td-brand-color-active: var(--td-brand-color-7);
@@ -23,76 +24,87 @@
   --td-brand-color-focus: color-mix(in srgb, var(--td-brand-color-6) 20%, transparent);
   --td-text-color-brand: var(--isle-strong);
   --td-text-color-link: var(--isle-strong);
-  --td-text-color-primary: #192640;
-  --td-text-color-secondary: #5a6881;
-  --td-text-color-placeholder: #8994a9;
-  --td-text-color-disabled: #98a3b7;
-  --td-bg-color-page: #f5f7fb;
-  --td-bg-color-sidebar: #f5f7fb;
-  --td-bg-color-secondarycontainer: #f0f3f9;
-  --td-bg-color-container-hover: #e9edf6;
-  --td-component-stroke: #e4e9f2;
-  --td-component-border: #d4dceb;
-  --isle-strong: #384ec4;
-  --isle-selected: #e7ecff;
-  --isle-surface: #fbfcff;
-  --isle-border: #e5eaf2;
-  --isle-muted: #687691;
-  --isle-success: #08785e;
-  --isle-success-bg: #e5f6ee;
-  --isle-button: #4058d9;
+  --td-text-color-primary: #111b30;
+  --td-text-color-secondary: #4e5d78;
+  --td-text-color-placeholder: #8391aa;
+  --td-text-color-disabled: #99a5bc;
+  --td-bg-color-page: #f1f4f9;
+  --td-bg-color-sidebar: #f6f8fc;
+  --td-bg-color-container: #ffffff;
+  --td-bg-color-secondarycontainer: #eef2f8;
+  --td-bg-color-container-hover: #e7ecf5;
+  --td-component-stroke: #dfe5f0;
+  --td-component-border: #ced7e7;
+  --isle-strong: #2c47cc;
+  --isle-selected: #e8eeff;
+  --isle-surface: #f8fafe;
+  --isle-border: #e1e7f2;
+  --isle-muted: #64738f;
+  --isle-success: #0b8562;
+  --isle-success-bg: #e4f7ef;
+  --isle-button: #3550d4;
 }
 :root:root[theme-mode='dark'] {
-  --td-brand-color-1: #25325b;
-  --td-brand-color-2: #293a6d;
-  --td-brand-color-3: #394b88;
-  --td-brand-color-4: #566ac9;
-  --td-brand-color-5: #7084f5;
-  --td-brand-color-6: #556ce6;
-  --td-brand-color-7: #435ad2;
-  --td-brand-color-8: #94a4ff;
-  --td-brand-color-9: #bec9ff;
-  --td-brand-color-10: #e8ecff;
-  --td-text-color-primary: #ebf0fc;
-  --td-text-color-secondary: #aab7cf;
-  --td-text-color-placeholder: #8a98b4;
-  --td-text-color-disabled: #71809d;
-  --td-bg-color-page: #0e1523;
-  --td-bg-color-sidebar: #111a2c;
-  --td-bg-color-container: #172135;
-  --td-bg-color-secondarycontainer: #202e46;
-  --td-bg-color-container-hover: #212f48;
-  --td-bg-color-container-active: #2d3a54;
-  --td-component-stroke: #2a3850;
-  --td-component-border: #354663;
-  --isle-strong: #aab9ff;
-  --isle-selected: #273761;
-  --isle-surface: #131d2f;
-  --isle-border: #2b3952;
-  --isle-muted: #9cabc8;
-  --isle-success: #7bd9b5;
-  --isle-success-bg: #163f3b;
-  --isle-button: #4c63de;
-  --isle-lift: 0 14px 40px -8px #050b1c80;
+  --td-brand-color-1: #1d2849;
+  --td-brand-color-2: #25345e;
+  --td-brand-color-3: #334880;
+  --td-brand-color-4: #5670d4;
+  --td-brand-color-5: #7890ff;
+  --td-brand-color-6: #5d77f2;
+  --td-brand-color-7: #4862df;
+  --td-brand-color-8: #9cb0ff;
+  --td-brand-color-9: #c7d2ff;
+  --td-brand-color-10: #edf1ff;
+  --td-text-color-primary: #f0f4ff;
+  --td-text-color-secondary: #a2b2d0;
+  --td-text-color-placeholder: #7a8aa9;
+  --td-text-color-disabled: #647491;
+  --td-bg-color-page: #090e19;
+  --td-bg-color-sidebar: #0d1322;
+  --td-bg-color-container: #131c2e;
+  --td-bg-color-secondarycontainer: #1b263e;
+  --td-bg-color-container-hover: #1f2c47;
+  --td-bg-color-container-active: #273656;
+  --td-component-stroke: #24314b;
+  --td-component-border: #314162;
+  --isle-strong: #9bb1ff;
+  --isle-selected: #1e2d52;
+  --isle-surface: #0f1626;
+  --isle-border: #222e48;
+  --isle-muted: #8b9cbc;
+  --isle-success: #4be3ae;
+  --isle-success-bg: #11342f;
+  --isle-button: #4f6bff;
+  --isle-lift: 0 22px 54px -12px #020612b8, 0 0 0 1px color-mix(in srgb, var(--isle-strong) 10%, transparent);
+  --isle-card-shadow: 0 2px 6px #0206124d, 0 10px 24px -10px #02061266;
+}
+.main .aside_box {
+  background: var(--td-bg-color-sidebar);
+  border-right-color: var(--isle-border);
 }
 .main .aside_box:not(.aside_box--collapsed) .logo_row {
   height: 52px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
   padding-inline: 10px 6px;
 }
 .main .aside_box .menu_box .menu_item {
+  position: relative;
   min-height: 40px;
   padding-inline: 12px;
   border-radius: var(--app-radius-lg);
-  margin-bottom: 3px;
+  margin-bottom: 4px;
   line-height: 1.45;
+  transition:
+    background var(--app-motion-fast) ease,
+    box-shadow var(--app-motion-fast) ease,
+    color var(--app-motion-fast) ease;
 }
 .main .aside_box .menu_box .menu_item .menu_item-box {
   width: 100%;
   min-width: 0;
 }
 .main .aside_box .menu_box .menu_item .menu_title {
-  font-weight: 480;
+  font-weight: 500;
   letter-spacing: 0.01em;
   color: var(--td-text-color-primary);
 }
@@ -100,8 +112,22 @@
   color: var(--td-text-color-secondary);
   margin-right: 12px;
 }
+.main .aside_box .menu_box .menu_item:hover:not(.menu_item_active) {
+  background: color-mix(in srgb, var(--isle-selected) 48%, transparent);
+}
 .main .aside_box .menu_box .menu_item.menu_item_active {
   background: var(--isle-selected);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--isle-strong) 22%, transparent);
+}
+.main .aside_box .menu_box .menu_item.menu_item_active::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  border-radius: var(--app-radius-pill);
+  background: var(--isle-strong);
 }
 .main .aside_box .menu_box .menu_item.menu_item_active :is(.menu_title, .menu_icon) {
   font-weight: 600;
@@ -110,6 +136,9 @@
 .main .aside_box.aside_box--collapsed .menu_box .menu_item {
   padding-inline: 0;
   margin-inline: 4px;
+}
+.main .aside_box.aside_box--collapsed .menu_box .menu_item.menu_item_active::before {
+  display: none;
 }
 .main .aside_box.aside_box--collapsed .menu_item .menu_item-box {
   justify-content: center;
@@ -135,26 +164,31 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  background: none;
-  border: 0;
-  margin: 0 4px 9px;
-  padding: 9px 11px;
+  background: var(--td-bg-color-container);
+  border: 1px solid var(--isle-border);
+  margin: 0 4px 10px;
+  padding: 8px 11px;
   color: var(--td-text-color-secondary);
   cursor: pointer;
-  border-radius: var(--app-radius-md);
+  border-radius: var(--app-radius-lg);
   font-size: var(--app-text-md);
+  transition:
+    background var(--app-motion-fast) ease,
+    border-color var(--app-motion-fast) ease;
 }
 .isle-nav-search kbd {
   margin-left: auto;
-  background: var(--td-bg-color-container);
+  background: var(--isle-surface);
   border: 1px solid var(--isle-border);
-  border-radius: var(--app-radius-sm);
+  border-radius: var(--app-radius-xs);
   font: inherit;
-  padding: 1px 5px;
+  padding: 1px 6px;
   font-size: var(--app-text-xs);
 }
 .isle-nav-search:hover {
-  background: var(--td-bg-color-container-hover);
+  background: var(--isle-selected);
+  border-color: color-mix(in srgb, var(--isle-strong) 25%, var(--isle-border));
+  color: var(--isle-strong);
 }
 @media (min-width: 1010px) {
   .main .aside_box:not(.aside_box--collapsed) {

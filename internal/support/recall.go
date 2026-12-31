@@ -111,7 +111,7 @@ func (a *API) recall(c *gin.Context, s *session, id int64) error {
 		copy := *ref
 		copy.Version = row.Digest
 		copy.Content = clip(copy.Content, 320)
-		out.Pinned = append(out.Pinned, copy)
+		out.Pinned = append(out.Pinned, annotateArticle(copy))
 		seen[ref.ChunkID] = true
 	}
 	for _, hit := range matches {
@@ -125,7 +125,7 @@ func (a *API) recall(c *gin.Context, s *session, id int64) error {
 		copy := *ref
 		copy.Version = articleDigest(ref)
 		copy.Content = clip(copy.Content, 320)
-		out.Matches = append(out.Matches, copy)
+		out.Matches = append(out.Matches, annotateArticle(copy))
 		seen[ref.ChunkID] = true
 		if len(out.Matches) == 3 {
 			break

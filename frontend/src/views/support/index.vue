@@ -13,6 +13,7 @@ import InboxRail from './InboxRail.vue'
 import ThreadMessage from './ThreadMessage.vue'
 import PanelResizeHandle from '@/components/PanelResizeHandle.vue'
 import QuickReplies from './QuickReplies.vue'
+import CopilotAssist from './CopilotAssist.vue'
 import { deskKey, isWaiting, waitingLabel } from './inboxTools'
 import { confirmDeskAction } from './deskDialog'
 
@@ -91,6 +92,7 @@ const shortcutsList = computed(() => [
 const ui = useUIStore()
 const commandPalette = useCommandPaletteStore()
 const tools = ref<InstanceType<typeof KnowledgePanel> | null>(null)
+const copilot = ref<InstanceType<typeof CopilotAssist> | null>(null)
 const panel = ref<'source' | 'info' | ''>('')
 const navOpen = ref(false)
 const actionDialog = ref<{
@@ -263,6 +265,26 @@ function insert(part: string) {
     remember()
   })
   notice(t('已放入回复框，尚未发送。', 'Inserted. Not sent.'))
+}
+function applyCopilotDraft(text: string) {
+  if (!editable.value || !canAct.value) return
+  draft.value = text.slice(0, 2000)
+  nextTick(() => {
+    input.value?.focus()
+    const pos = draft.value.length
+    input.value?.setSelectionRange(pos, pos)
+    remember()
+  })
+}
+async function openCitedSource(chunkId: string) {
+  const origin = key.value
+  panel.value = 'source'
+  await nextTick()
+  if (origin === key.value) void tools.value?.openDirect(chunkId)
+}
+function draftFromSource(chunkId: string) {
+  if (!editable.value || !canAct.value) return
+  void copilot.value?.generateFromSource(chunkId)
 }
 function openPanel(p: 'source' | 'info') {
   snippetMenu.value = false
@@ -461,9 +483,14 @@ onBeforeUnmount(() => {
             <span class="wk-person-text"
               ><span class="wk-row"
                 ><strong class="wk-cut">{{ who(current.customer) }}</strong
-                ><small>#{{ current.id }}</small></span
+                ><small class="wk-head-id">#{{ current.id }}</small></span
               >
-              <small class="wk-cut">{{ binding?.name }} · {{ label(current.channel) }}</small></span
+              <span class="wk-row wk-head-sub"
+                ><span class="wk-channel-badge" :class="{ amazon: !!binding?.amazon }">{{
+                  binding?.amazon ? `Amazon · ${binding.amazon.site}` : label(current.channel)
+                }}</span
+                ><small class="wk-cut">{{ binding?.name }}</small></span
+              ></span
             >
           </button>
           <div class="wk-row push wk-head-actions">
@@ -585,6 +612,7 @@ onBeforeUnmount(() => {
             :knowledge="!!binding?.knowledge"
             :show-id="pending?.state === 'unknown'"
             @prepare="prepareQuery"
+            @draft="copilot?.run('draft')"
             @notice="notice"
           />
           <div v-if="messages.length === 0" class="wk-nothing">
@@ -640,6 +668,22 @@ onBeforeUnmount(() => {
             {{ t('会话已更新，请核对草稿。', 'New activity. Review the draft.') }}
             <button class="wk-link" @click="desk.reviewDraft">{{ t('已核对', 'Reviewed') }}</button>
           </div>
+          <CopilotAssist
+            v-if="editable && binding"
+            ref="copilot"
+            :binding="binding.id"
+            :conversation="current.id"
+            :revision="current.revision"
+            :editable="editable"
+            :can-act="canAct"
+            :has-knowledge="!!binding.knowledge"
+            :draft="draft"
+            :amazon="!!binding.amazon"
+            @apply="applyCopilotDraft"
+            @refresh="desk.reload()"
+            @notice="notice"
+            @open-source="openCitedSource"
+          />
           <section v-if="editable" class="wk-editor">
             <div class="wk-row">
               <div class="wk-snippets">
@@ -734,6 +778,7 @@ onBeforeUnmount(() => {
         @close="panel = ''"
         @insert="insert"
         @pin="handoff?.show($event)"
+        @draft-from="draftFromSource"
         @revoked="desk.reload()"
       />
       <section class="wk-info" v-else>
