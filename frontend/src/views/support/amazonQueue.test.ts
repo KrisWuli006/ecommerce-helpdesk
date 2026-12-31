@@ -9,6 +9,7 @@ import {
   dueText,
   mergeStorePage,
   priority,
+  queueIntent,
 } from './amazonQueue.ts'
 const chat = (id: number, site: string, wait: number): SupportChat => ({
   id,
@@ -110,4 +111,28 @@ test('pagination discards foreign channels, invalid rows and duplicates', () => 
   assert.equal(second.rows.length, 1)
   assert.equal(second.rows[0]?.chat.customer, 'new')
   assert.equal(second.more, false)
+})
+
+test('smart inbox groups buyer work without trusting the customer name', () => {
+  assert.equal(
+    queueIntent({ ...chat(3, 'US', 0), customer: 'A', preview: 'exchange return postage' }),
+    'returns',
+  )
+  assert.equal(
+    queueIntent({ ...chat(4, 'US', 0), customer: 'B', preview: 'tracking delivery invoice' }),
+    'shipping',
+  )
+  assert.equal(
+    queueIntent({ ...chat(5, 'US', 0), customer: 'C', preview: 'size M chest measurement' }),
+    'product',
+  )
+  assert.equal(queueIntent({ ...chat(6, 'US', 0), customer: 'D', preview: 'Order 1234 payment' }), 'order')
+  const rows = [
+    { key: 'r', box: b('r', 'US'), chat: { ...chat(7, 'US', 0), preview: 'return an item' } },
+    { key: 's', box: b('s', 'US'), chat: { ...chat(8, 'US', 0), preview: 'shipping status' } },
+  ]
+  assert.deepEqual(
+    displayRows(rows, 'returns', 0, '').map((row) => row.key),
+    ['r'],
+  )
 })

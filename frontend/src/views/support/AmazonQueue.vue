@@ -11,6 +11,7 @@ import {
   loadStores,
   mergeStorePage,
   priority,
+  queueIntent,
   dueText,
   type AmazonBinding,
   type MailRow,
@@ -37,6 +38,32 @@ const visible = computed(() => loaded.value.filter((s) => !selected.value || sel
 const singleStore = computed(() => (selected.value ? visible.value[0]?.box : undefined))
 const rows = computed(() => visible.value.flatMap((s) => s.rows))
 const shown = computed(() => displayRows(rows.value, scope.value, now.value, query.value))
+const intentGroups = computed(() => [
+  {
+    key: 'returns' as const,
+    label: t('退换售后', 'Returns'),
+    icon: 'rollback',
+    count: rows.value.filter((r) => queueIntent(r.chat) === 'returns').length,
+  },
+  {
+    key: 'shipping' as const,
+    label: t('物流发票', 'Shipping'),
+    icon: 'location',
+    count: rows.value.filter((r) => queueIntent(r.chat) === 'shipping').length,
+  },
+  {
+    key: 'product' as const,
+    label: t('商品规格', 'Product'),
+    icon: 'layers',
+    count: rows.value.filter((r) => queueIntent(r.chat) === 'product').length,
+  },
+  {
+    key: 'order' as const,
+    label: t('订单支付', 'Orders'),
+    icon: 'file-paste',
+    count: rows.value.filter((r) => queueIntent(r.chat) === 'order').length,
+  },
+])
 const counters = computed(
   () =>
     [
@@ -289,13 +316,13 @@ onBeforeUnmount(() => {
           <b>{{ item.count }}</b>
         </button>
       </div>
-      <div v-if="loaded.length > 1" class="az-store-bar" role="group" :aria-label="t('快速按店铺切换', 'Quick store filter')">
-        <button
-          type="button"
-          class="az-store-pill"
-          :aria-pressed="selected === ''"
-          @click="selected = ''"
-        >
+      <div
+        v-if="loaded.length > 1"
+        class="az-store-bar"
+        role="group"
+        :aria-label="t('快速按店铺切换', 'Quick store filter')"
+      >
+        <button type="button" class="az-store-pill" :aria-pressed="selected === ''" @click="selected = ''">
           <span>{{ t('全部站点', 'All marketplaces') }}</span>
           <b>{{ loaded.reduce((acc, s) => acc + s.rows.length, 0) }}</b>
         </button>
@@ -332,6 +359,17 @@ onBeforeUnmount(() => {
           @click="open(row)"
         >
           <div class="az-preview">
+            <span class="az-intent-tag" :data-intent="queueIntent(row.chat)">{{
+              queueIntent(row.chat) === 'returns'
+                ? t('售后', 'Returns')
+                : queueIntent(row.chat) === 'shipping'
+                  ? t('物流', 'Ship')
+                  : queueIntent(row.chat) === 'product'
+                    ? t('商品', 'Product')
+                    : queueIntent(row.chat) === 'order'
+                      ? t('订单', 'Order')
+                      : ''
+            }}</span>
             <span class="az-avatar" :data-site="row.box.amazon.site" aria-hidden="true">{{
               Array.from(row.chat.customer)[0]?.toUpperCase() || '?'
             }}</span>

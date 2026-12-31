@@ -2,7 +2,7 @@
 
 维护者：[kris](https://github.com/KrisWuli006) · [English](README.en.md) · [在线演示](https://kriswuli006.github.io/ecommerce-helpdesk/) · [快速启动](#快速启动) · [能力展示](#能力展示) · [上游与许可](#上游与许可)
 
-[商家委托演示](https://kriswuli006.github.io/ecommerce-helpdesk/amazon-seller-authorization/) · [亚马逊多店客服演示](https://kriswuli006.github.io/ecommerce-helpdesk/amazon-seller-support/) · [双图交接演示](https://kriswuli006.github.io/ecommerce-helpdesk/case-memory/) · [邮箱与订单接入指南](README-Amazon.zh-CN.md) · [商家授权与客服委托](README-Seller-Access.zh-CN.md)
+[商家委托演示](https://kriswuli006.github.io/ecommerce-helpdesk/amazon-seller-authorization/) · [亚马逊多店客服演示](https://kriswuli006.github.io/ecommerce-helpdesk/amazon-seller-support/) · [双图交接演示](https://kriswuli006.github.io/ecommerce-helpdesk/case-memory/) · [邮箱与订单接入指南](README-Amazon.zh-CN.md) · [商家授权与客服委托](README-Seller-Access.zh-CN.md) · [商业客服能力融合](docs/isle/SDD-2.4-paid-feature-fusion.md)
 
 澄屿是可自托管的多店铺客服工作台。网站聊天和 Amazon 买家邮件共用收件箱入口，客服使用本店知识库（RAG）查证，在换班后恢复待办和政策依据。网站支持人工发送；Amazon 只生成可编辑草稿，由坐席到对应平台确认后回复。
 

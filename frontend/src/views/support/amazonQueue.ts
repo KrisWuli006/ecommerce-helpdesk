@@ -2,7 +2,18 @@ import type { Binding, ConversationPage, SupportChat } from '@/api/support'
 
 export type AmazonBinding = Binding & { amazon: NonNullable<Binding['amazon']> }
 export type MailRow = { key: string; box: AmazonBinding; chat: SupportChat }
-export type QueueFilter = 'all' | 'unassigned' | 'mine' | 'due'
+export type QueueFilter = 'all' | 'unassigned' | 'mine' | 'due' | 'returns' | 'shipping' | 'product' | 'order'
+export type QueueIntent = 'returns' | 'shipping' | 'product' | 'order'
+
+export function queueIntent(chat: SupportChat): QueueIntent | 'other' {
+  const text = (chat.preview + ' ' + (chat.labels || []).join(' ')).toLowerCase()
+  if (/换货|退货|退款|售后|return|refund|exchange/.test(text)) return 'returns'
+  if (/物流|配送|发货|运费|invoice|shipping|delivery|tracking/.test(text)) return 'shipping'
+  if (/订单|order|购买|买了|sku|asin|payment|付款/.test(text)) return 'order'
+  if (/尺码|尺寸|规格|产品|商品|包装|size|product|packaging/.test(text)) return 'product'
+  return 'other'
+}
+
 export type StorePage = { box: AmazonBinding; rows: MailRow[]; more: boolean; error: boolean; page: number }
 export function deadline(row: MailRow) {
   return row.chat.waiting_since > 0
@@ -30,6 +41,8 @@ export function displayRows(records: MailRow[], scope: QueueFilter, now: number,
       if (scope === 'mine' && !row.chat.mine) return false
       if (scope === 'unassigned' && !row.chat.unassigned) return false
       if (scope === 'due' && deadline(row) - now > 4 * 3600_000) return false
+      if (['returns', 'shipping', 'product', 'order'].includes(scope) && queueIntent(row.chat) !== scope)
+        return false
       return (
         !q ||
         [
