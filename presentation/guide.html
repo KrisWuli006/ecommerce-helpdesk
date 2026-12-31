@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f6f8fe">
+  <!-- METADATA -->
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./site.css">
+  <link rel="stylesheet" href="./guide.css">
+  <script defer src="./guide.js"></script>
+</head>
+<body>
+  <header class="mast">
+    <nav class="wrap">
+      <a class="brand" href="./" aria-label="Isle Desk"><img src="./mark.svg" width="36" height="36" alt=""><strong>澄屿</strong> <span>Isle Desk</span></a>
+      <div class="paths">
+        <a href="./" data-en="Overview">产品介绍</a>
+        <a href="./amazon-seller-support/" data-en="Amazon sellers">亚马逊多店</a>
+        <a href="./case-memory/" data-en="Case memory">双图记忆</a>
+      </div>
+      <div class="end">
+        <a id="lang" href="./en/" hreflang="en" lang="en" aria-label="English">EN</a>
+        <a class="github" href="https://github.com/KrisWuli006/ecommerce-helpdesk">GitHub ↗</a>
+      </div>
+    </nav>
+  </header>
+  <main class="walkthrough">
+    <section class="wrap page-heading">
+      <!-- AMAZON -->
+      <div class="kicker"><i></i>AMAZON SELLER SUPPORT　/　02</div>
+      <h1 data-en="An Amazon seller helpdesk for multiple stores">亚马逊多店铺客服，怎样不串单？</h1>
+      <p data-en="Start with a shared email queue. Select a US or UK buyer to see the correct inbox, masked order and store policy.">先把来信放进同一个队列，再按站点核对。选一封美国站或英国站的邮件，查看订单尾号、履约方式和本店政策。</p>
+      <!-- /AMAZON -->
+      <!-- MEMORY -->
+      <div class="kicker"><i></i>CASE MEMORY　/　03</div>
+      <h1 data-en="Customer support memory across shifts">客服换班，怎样让 AI 接着查？</h1>
+      <p data-en="A process graph tracks outstanding checks. An asset graph links the order and store policy. Try changing a policy or receiving a new message.">处理图记住进度，资产图找到依据。勾选已核对的条件，模拟新来信或政策更新，看看哪些信息仍有效。</p>
+      <!-- /MEMORY -->
+    </section>
+    <section class="wrap sandbox" id="demo" aria-label="互动演示 / Interactive demo">
+      <div class="desk-bar">
+        <div class="demo-mark"><i></i><strong data-en="Interactive demo">交互演示</strong><span data-en="Fictional data · no account">虚构数据 · 免登录</span></div>
+        <button type="button" id="reset" data-en="Reset example">重置示例</button>
+      </div>
+      <!-- AMAZON -->
+      <div class="demo-work" id="mail">
+        <div class="mailbox">
+          <h2 data-en="Open buyer emails">买家待办</h2>
+          <button data-shop="0" aria-pressed="true"><span><b>Casey M.</b> <em>US</em></span><small data-en="Jacket exchange · return postage">外套换码 · 寄回运费</small></button>
+          <button data-shop="1" aria-pressed="false"><span><b>Jamie S.</b> <em>UK</em></span><small data-en="First lamp exchange · pickup">台灯首次换货 · 上门取件</small></button>
+          <p data-en="Open a different email to check that order and draft state stay separate.">切换来信，比较两家店的订单和草稿是否分开。</p>
+        </div>
+        <div class="mail-view">
+          <div class="line"><strong id="shop-title"></strong><span id="shop-site"></span></div>
+          <p class="mail-quote" id="buyer"></p>
+          <div class="order-band">
+            <span id="order" aria-live="polite"></span>
+            <button id="verify" type="button" class="secondary" data-en="Check sample order">核对模拟订单</button>
+          </div>
+          <h3 data-en="Current store policy">当前店铺政策</h3>
+          <p id="policy-example"></p>
+          <div class="line edit"><label for="mail-draft" data-en="Draft · not sent">回复草稿 · 未发送</label><button type="button" id="suggest" data-en="Insert example">插入示例</button></div>
+          <textarea id="mail-draft" rows="3" maxlength="800" aria-label="回复草稿 / Draft"></textarea>
+          <div class="line foot"><output id="delivery" aria-live="polite"></output><button class="primary" type="button" id="review" disabled data-en="Review draft">核对草稿</button></div>
+        </div>
+      </div>
+      <!-- /AMAZON -->
+      <!-- MEMORY -->
+      <div class="graph-tools">
+        <div class="mode-buttons">
+          <button data-view="process" aria-pressed="true" data-en="Process">处理图</button>
+          <button data-view="asset" aria-pressed="false" data-en="Assets">资产图</button>
+        </div>
+        <div class="shops">
+          <button data-shop="0" aria-pressed="true" data-en="US · Jacket">美国站 · 外套</button>
+          <button data-shop="1" aria-pressed="false" data-en="UK · Lamp">英国站 · 台灯</button>
+        </div>
+      </div>
+      <div class="graph-work" id="memory">
+        <div class="board">
+          <div class="board-plot">
+            <svg viewBox="0 0 600 310" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M160 155H208C228 155 216 55 240 55H275"/>
+              <path d="M160 155H277"/>
+              <path d="M160 155H208C228 155 216 255 240 255H275"/>
+              <path d="M351 55H491 M351 155H491 M351 255H491"/>
+            </svg>
+            <button class="graph-root" data-node="case"></button>
+            <button class="graph-branch" data-node="one"></button>
+            <button data-node="first"></button>
+            <button class="graph-branch" data-node="two"></button>
+            <button data-node="second"></button>
+            <button class="graph-branch" data-node="three"></button>
+            <button data-node="policy"></button>
+          </div>
+          <p id="inspect" aria-live="polite"></p>
+        </div>
+        <section class="checks">
+          <h2 data-en="Handoff checklist">接手清单</h2>
+          <div id="task-list"></div>
+          <p id="next-step" aria-live="polite"></p>
+          <div class="case-actions">
+            <button type="button" id="new-message" data-en="New buyer email">模拟新来信</button>
+            <button type="button" id="new-policy" data-en="Change policy">模拟政策更新</button>
+          </div>
+          <button type="button" class="primary" id="restore" data-en="Hand off and restore">换班后恢复</button>
+        </section>
+      </div>
+      <div class="memory-result" role="status" id="handoff-result" hidden></div>
+      <!-- /MEMORY -->
+      <noscript><p data-en="Enable JavaScript for the simulator. The guide below works without it.">开启 JavaScript 可操作示例，下方说明无需脚本即可阅读。</p></noscript>
+    </section>
+    <div class="wrap side-note" data-en="This page uses fictional examples only. It cannot access a seller account, call a model or send a message.">这里只演示交互，不访问卖家账号、不调用模型，也不会发送消息。</div>
+    <article class="wrap chapters">
+      <!-- AMAZON -->
+      <div class="essay">
+        <h2 data-en="How to connect Amazon buyer messages">怎样接入亚马逊买家消息</h2>
+        <h3 data-en="1. Route by mailbox, not buyer name.">1. 用收件地址区分店铺，别用买家姓名。</h3>
+        <p data-en="Give each authorized seller and marketplace a dedicated email inbox. Deliver a test message, confirm that exactly one inbox receives it, and restrict agent access to that inbox and its knowledge base.">每个卖家和站点用一个已核实的邮件收件箱。投递测试邮件，确认只进目标店，再将坐席和本店知识库绑定。邮箱实际收到的消息不等于卖家平台全部历史。</p>
+        <h3 data-en="2. Check one order on demand.">2. 核对一笔订单，不批量拉取买家信息。</h3>
+        <p data-en="The optional SP-API Orders adapter uses a server-held seller grant and a unique order number from recent incoming mail. If there are several candidates or a marketplace mismatch, the agent checks Seller Central instead.">可选的 SP-API 订单适配器使用服务端卖家授权，从最近公开来信取唯一订单号。匹配后仅显示尾号、履约、数量和 ASIN。候选有歧义或市场不符时，回卖家平台核实。</p>
+        <h3 data-en="3. A copied draft is not a sent reply.">3. 复制草稿不等于已经回复。</h3>
+        <p data-en="An agent reviews the policy and replies through the correct Seller Central account or a permitted email client. The shared queue tracks internal deadlines; it does not certify response-time performance.">坐席按本店原文编辑草稿，在对应站点的卖家平台或已允许的邮件客户端人工回复。队列按内部时限提醒，不代替平台绩效或免回复判定。</p>
+        <h2 data-en="Can the Messaging API read the inbox?">Messaging API 能直接读完整收件箱吗？</h2>
+        <p data-en="The order-specific messaging actions and automated reply configuration are not a general inbound-history feed. Isle Desk uses the email channel for incoming notifications and the Orders API for verification.">订单维度的消息动作、自动答复配置，都不是通用的买家来信历史接口。澄屿把收件和查单分开：邮件渠道负责接收通知，Orders API 负责核对。</p>
+        <p class="refs"><a href="https://developer-docs.amazon.com/sp-api/docs/messaging-api" data-en="Messaging API ↗">Amazon 消息接口 ↗</a> · <a href="https://github.com/amzn/selling-partner-api-models/discussions/5258" data-en="Inbound message discussion ↗">开发者讨论 ↗</a></p>
+      </div>
+      <aside class="next-guide">
+        <div class="section-label">NEXT　/　03</div>
+        <a href="./case-memory/"><img loading="lazy" src="./showcase/case-process.png" alt="客服双图记忆" width="1512" height="972"><strong data-en="Try case memory →">试试双图交接 →</strong></a>
+        <a href="https://github.com/KrisWuli006/ecommerce-helpdesk/blob/main/README-Amazon.zh-CN.md" data-en="Setup and seller access ↗">接入教程与授权说明 ↗</a>
+        <a href="https://github.com/KrisWuli006/ecommerce-helpdesk/blob/main/deploy/chatwoot/bindings.amazon.example.json" data-en="Two-store configuration ↗">两店示例配置 ↗</a>
+      </aside>
+      <!-- /AMAZON -->
+      <!-- MEMORY -->
+      <div class="essay">
+        <h2 data-en="What a handoff needs to remember">客服交接要记住什么？</h2>
+        <p data-en="A buyer asks who pays return postage on a size exchange. The previous agent checked the delivery date but not the tags or packaging. The next agent needs the remaining checks and the right store policy, not a summary that assumes eligibility.">买家要换小一码，问寄回邮费谁付。上一班查了签收时间，还没确认吊牌和包装。下一班要看缺少哪些条件、当时依据哪条政策，而不是一句「可以换货」的结论。</p>
+        <h3 data-en="The process graph tracks the work.">处理图：做到哪一步了</h3>
+        <p data-en="The topic, open checks, last public message and operation receipts come from the case and its channel. A new incoming message flags completed checks for review; changing topic also requires policies to be pinned again.">当前问题、待办、最近公开消息和操作回执取自会话及台账。收到新来信后，已完成项会提示复查。问题类型变化，原来的依据也要重新关联。</p>
+        <h3 data-en="The asset graph tracks the source.">资产图：凭什么这么判断</h3>
+        <p data-en="Both views use the same anchors for the thread, order check and policy. On restore, the server verifies the store, access rights and exact policy version. Deleted, changed or revoked evidence is excluded from prior citations.">两张图通过会话、订单核对和政策片段互相定位。恢复时服务端核对租户、店铺、文档权限和内容版本。已删、改版或无权读取的旧材料不再当作有效依据。</p>
+        <h3 data-en="How does retrieval use the two graphs?">双图怎样进入知识检索？</h3>
+        <p data-en="Only the selected topic and outstanding checks become search terms. The workspace retrieves from this store’s authorized library and separates revalidated evidence from new candidates. The agent opens the original text before drafting.">「继续查证」把人工选定的问题和未完成项转成本店检索词，区分已复核原文和新命中。旧文档变化时，即使新版本再次命中，也只是待判断的候选。</p>
+        <h2 data-en="Can this prevent all memory loss?">能保证 AI 永不失忆吗？</h2>
+        <p data-en="No. The database preserves explicit checkpoints, not model thoughts or every customer detail. Missing checks and incorrect sources still need human review. The local demo uses embedding retrieval and no generative chat model.">不能。数据库保存的是明确记下的进度和可核对的来源，不是模型思路或客户的全部细节。没有记录的条件、原始数据错误和检索遗漏仍需人工核对。本地示例使用嵌入检索，没有调用聊天生成模型。</p>
+      </div>
+      <aside class="next-guide">
+        <div class="section-label">NEXT　/　02</div>
+        <a href="./amazon-seller-support/"><img loading="lazy" src="./showcase/amazon-queue.png" alt="跨店客服队列" width="1512" height="920"><strong data-en="Try the multi-store queue →">试试多店队列 →</strong></a>
+        <a href="https://github.com/KrisWuli006/ecommerce-helpdesk/blob/main/docs/isle/SDD-2.2-dual-graph-memory.md" data-en="Read the design (Chinese) ↗">双图设计与接口 ↗</a>
+        <a href="https://github.com/KrisWuli006/ecommerce-helpdesk/blob/main/internal/support/recall.go" data-en="Inspect the retrieval code ↗">查看续查代码 ↗</a>
+      </aside>
+      <!-- /MEMORY -->
+    </article>
+    <div class="wrap guide-actions"><a class="primary" href="./#start" data-en="Run locally →">本机部署 →</a><a class="secondary" href="./#try" data-en="Compare store policies">比较两店政策</a></div>
+  </main>
+  <footer class="wrap"><span>澄屿 · Isle Desk　/　<a href="https://github.com/KrisWuli006">kris</a></span><a href="./notices.txt" data-en="Open-source notices">开源与许可</a></footer>
+</body>
+</html>

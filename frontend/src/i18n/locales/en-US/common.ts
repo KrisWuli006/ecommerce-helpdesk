@@ -45,6 +45,7 @@ export default {
     nameDescending: 'Z–A'
   },
   menu: {
+    amazonDesk: 'Amazon stores',
     supportInbox: 'Support inbox',
     sessionInProgress: 'Conversation in progress',
     sessionUnread: 'New reply',

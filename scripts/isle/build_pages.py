@@ -1,29 +1,95 @@
-"""Check both READMEs and assemble only allowlisted public web assets."""
+"""Build a self-contained bilingual tour from a strict public asset allowlist."""
+
 import argparse
 import hashlib
+import json
+import posixpath
 import re
 import shutil
+from html import escape, unescape
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import unquote, urljoin, urlsplit
+from xml.etree import ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[2]
-SCREENSHOTS = ROOT / 'docs/public/showcase'
+SITE = "https://kriswuli006.github.io/ecommerce-helpdesk/"
+REPO = "https://github.com/KrisWuli006/ecommerce-helpdesk"
+LANGS = {"zh-CN": "", "en": "en/"}
+TOPICS = {"": "home", "amazon-seller-support/": "amazon", "case-memory/": "memory"}
+PAGES = {
+    prefix + slug: (slug, lang) for lang, prefix in LANGS.items() for slug in TOPICS
+}
 FILES = {
-    'index.html': 'presentation/index.html',
-    'site.css': 'presentation/site.css',
-    'site.js': 'presentation/site.js',
-    'coast.svg': 'frontend/product/coast.svg',
-    'mark.svg': 'frontend/product/mark.svg',
-    'isle-desk-tour.html': 'docs/public/isle-desk-tour.html',
-    'notices.txt': 'frontend/product/OPEN-SOURCE-NOTICES.txt',
+    "site.css": "presentation/site.css",
+    "site.js": "presentation/site.js",
+    "guide.css": "presentation/guide.css",
+    "guide.js": "presentation/guide.js",
+    "coast.svg": "frontend/product/coast.svg",
+    "mark.svg": "frontend/product/mark.svg",
+    "isle-desk-tour.html": "docs/public/isle-desk-tour.html",
+    "notices.txt": "frontend/product/OPEN-SOURCE-NOTICES.txt",
 }
 IMAGES = {
-    'ask', 'chat', 'dark', 'excerpt', 'guest', 'guest-phone', 'keys', 'knowledge',
-    'library', 'login', 'login-phone', 'native', 'operator-list', 'operator-phone', 'quick',
+    "ask",
+    "chat",
+    "dark",
+    "excerpt",
+    "guest",
+    "guest-phone",
+    "keys",
+    "knowledge",
+    "library",
+    "login",
+    "login-phone",
+    "native",
+    "operator-list",
+    "operator-phone",
+    "quick",
+    "amazon-queue",
+    "amazon-order",
+    "case-process",
+    "case-assets",
+    "case-recall",
 }
-for slug in IMAGES:
-    FILES['showcase/' + slug + '.png'] = 'docs/public/showcase/' + slug + '.png'
+for image in IMAGES:
+    FILES[f"showcase/{image}.png"] = f"docs/public/showcase/{image}.png"
+
+META = {
+    "home": {
+        "zh-CN": (
+            "开源电商客服系统：多店铺收件箱与知识库 | 澄屿 Isle Desk",
+            "自托管电商客服工作台，集中处理网站咨询和亚马逊买家邮件。体验分店知识检索、原文核对、客服交接记忆和人工回复。",
+        ),
+        "en": (
+            "Open-Source Ecommerce Helpdesk & Shared Inbox | Isle Desk",
+            "Self-host a shared inbox for website chat and Amazon buyer emails. Try store-scoped knowledge retrieval, verified citations and agent handoffs.",
+        ),
+        "image": "knowledge",
+    },
+    "amazon": {
+        "zh-CN": (
+            "亚马逊多店铺客服：买家邮件、站点分流与订单核对 | 澄屿",
+            "用美国站和英国站示例体验亚马逊多店铺客服：统一邮件队列、独立卖家授权、SP-API 只读查单和人工草稿。附部署与接入步骤。",
+        ),
+        "en": (
+            "Amazon Seller Helpdesk for Multiple Stores | Isle Desk",
+            "Try a shared inbox for Amazon buyer emails across US and UK stores. Learn how email routing, SP-API order checks and human-reviewed drafts fit together.",
+        ),
+        "image": "amazon-queue",
+    },
+    "memory": {
+        "zh-CN": (
+            "AI 客服记忆与换班交接：双图恢复待办和政策原文 | 澄屿",
+            "用一笔换货演示客服双图记忆。切换处理图与资产图，勾选待办，模拟政策改版和新来信，查看 RAG 如何按本店权限恢复依据。",
+        ),
+        "en": (
+            "Customer Support Memory for Agent Handoffs | Isle Desk",
+            "Explore a case graph for support teams. Restore pending checks, trace policy sources and see how new buyer messages or policy changes affect retrieval.",
+        ),
+        "image": "case-process",
+    },
+}
 
 
 def require(value, message):
@@ -32,69 +98,320 @@ def require(value, message):
 
 
 def check_markdown(path):
-    raw = path.read_text(encoding='utf-8')
-    targets = re.findall(r'\]\(([^)\s]+)\)', raw) + re.findall(r'<img[^>]+src="([^"]+)"', raw)
+    raw = path.read_text(encoding="utf-8")
+    targets = re.findall(r"\]\(([^)\s]+)\)", raw) + re.findall(
+        r'<img[^>]+src="([^"]+)"', raw
+    )
     for link in targets:
         u = urlsplit(link)
         if u.scheme or u.netloc or not u.path:
             continue
         local = (path.parent / unquote(u.path)).resolve()
-        require(local.is_relative_to(ROOT) and local.exists(), f'{path.name}: broken link {link}')
-    if path.name in ('README.md', 'README.en.md') and path.parent == ROOT:
-        images = {Path(t).stem for t in targets if t.startswith('docs/public/showcase/')}
-        require(images == IMAGES, f'Gallery mismatch in {path.name}: {images ^ IMAGES}')
-        require(raw.count('<details>') == raw.count('</details>'), 'Unbalanced details')
-        require(raw.count('~~~') % 2 == 0, 'Unclosed code block')
+        require(
+            local.is_relative_to(ROOT) and local.exists(),
+            f"{path.name}: broken link {link}",
+        )
+    if path.name in ("README.md", "README.en.md") and path.parent == ROOT:
+        images = {
+            Path(t).stem for t in targets if t.startswith("docs/public/showcase/")
+        }
+        require(images == IMAGES, f"Gallery mismatch in {path.name}: {images ^ IMAGES}")
+        require(raw.count("<details>") == raw.count("</details>"), "Unbalanced details")
+        require(raw.count("~~~") % 2 == 0, "Unclosed code block")
 
 
-class SiteLinks(HTMLParser):
+def relative(origin, target):
+    result = posixpath.relpath(target or ".", origin or ".")
+    return result + "/" if not target or target.endswith("/") else result
+
+
+def metadata(slug, lang):
+    spec = META[TOPICS[slug]]
+    title, description = spec[lang]
+    url = SITE + LANGS[lang] + slug
+    image = SITE + "showcase/" + spec["image"] + ".png"
+    lines = [f"<title>{escape(title)}</title>", f'<link rel="canonical" href="{url}">']
+    for loc, prefix in {**LANGS, "x-default": ""}.items():
+        lines.append(
+            f'<link rel="alternate" hreflang="{loc}" href="{SITE + prefix + slug}">'
+        )
+    tags = {
+        "description": description,
+        "og:title": title,
+        "og:description": description,
+        "og:url": url,
+        "og:image": image,
+        "og:site_name": "Isle Desk",
+        "og:type": "article" if slug else "website",
+        "og:locale": "en_US" if lang == "en" else "zh_CN",
+        "twitter:card": "summary_large_image",
+        "twitter:title": title,
+        "twitter:description": description,
+        "twitter:image": image,
+    }
+    for key, value in tags.items():
+        attr = "property" if key.startswith("og:") else "name"
+        lines.append(f'<meta {attr}="{key}" content="{escape(value, quote=True)}">')
+    schema = {
+        "@context": "https://schema.org",
+        "@type": "TechArticle" if slug else "SoftwareApplication",
+        "name": title if slug else "Isle Desk",
+        "description": description,
+        "url": url,
+        "image": image,
+        "inLanguage": lang,
+        "license": REPO + "/blob/main/LICENSE",
+        "author": {
+            "@type": "Person",
+            "name": "kris",
+            "url": "https://github.com/KrisWuli006",
+        },
+    }
+    if slug:
+        schema.update(
+            headline=title,
+            mainEntityOfPage=url,
+            about={
+                "@type": "SoftwareApplication",
+                "name": "Isle Desk",
+                "url": SITE + LANGS[lang],
+            },
+        )
+    else:
+        schema.update(
+            applicationCategory="BusinessApplication",
+            operatingSystem="Linux, macOS",
+            softwareVersion=json.loads(
+                (ROOT / "frontend/product/identity.json").read_text()
+            )["edition"],
+            isAccessibleForFree=True,
+            downloadUrl=REPO,
+            screenshot=image,
+        )
+    lines.append(
+        '<script type="application/ld+json">'
+        + json.dumps(schema, ensure_ascii=False)
+        + "</script>"
+    )
+    return "\n  ".join(lines)
+
+
+def render(path, slug, lang):
+    template = "guide.html" if slug else "index.html"
+    raw = (ROOT / "presentation" / template).read_text(encoding="utf-8")
+    for topic in ("AMAZON", "MEMORY"):
+        block = rf"<!-- {topic} -->(.*?)<!-- /{topic} -->"
+        raw = re.sub(
+            block, r"\1" if TOPICS[slug].upper() == topic else "", raw, flags=re.DOTALL
+        )
+    raw = raw.replace("<!-- METADATA -->", metadata(slug, lang))
+    # Only leaf text is localized. Pages are complete even without scripting.
+    leaf = r'<([a-z][a-z0-9]*)([^<>]*?) data-en="([^"]*)"([^<>]*)>(.*?)</\1>'
+
+    def translate(match):
+        tag, start, en, end, zh = match.groups()
+        value = escape(unescape(en), quote=False) if lang == "en" else zh
+        return f"<{tag}{start}{end}>{value}</{tag}>"
+
+    raw = re.sub(leaf, translate, raw, flags=re.DOTALL)
+    require("data-en=" not in raw, f"Untranslated fragment: {path}")
+    if lang == "en":
+        raw = raw.replace('<html lang="zh-CN">', '<html lang="en">')
+        for original, translation in {
+            "点击「插入答复」，再按需要修改措辞。": "Insert the suggested reply, then edit it in your own words.",
+            "Isle Desk · 客服会话与店铺知识原文": "Store inbox with verified knowledge sources",
+            "客服双图记忆": "Case memory graph",
+            "跨店客服队列": "Multi-store email queue",
+            "换货问题的处理图与待办": "Exchange handoff and pending checks",
+            "客服网站": "Visitor portal",
+            "/README-Amazon.zh-CN.md": "/README-Amazon.md",
+        }.items():
+            raw = raw.replace(original, translation)
+
+    def rewrite(match):
+        key, dest = match.groups()
+        local, _, fragment = dest.partition("#")
+        if local in TOPICS:
+            resource = LANGS[lang] + local
+        else:
+            resource = local
+        suffix = "#" + fragment if fragment else ""
+        current = (
+            ' aria-current="page"' if local == slug and slug and key == "href" else ""
+        )
+        return f'{key}="{relative(path, resource)}{suffix}"{current}'
+
+    raw = re.sub(r'(href|src)="\./([^"]*)"', rewrite, raw)
+    other = "zh-CN" if lang == "en" else "en"
+    target = relative(path, LANGS[other] + slug)
+    label, short = ("简体中文", "中文") if lang == "en" else ("English", "EN")
+    raw = re.sub(
+        r'<a id="lang"[^>]*>[^<]*</a>',
+        f'<a id="lang" href="{target}" hreflang="{other}" lang="{other}" aria-label="{label}">{short}</a>',
+        raw,
+    )
+    return raw
+
+
+class Links(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.items = []
+        self.ids = set()
+        self.headings = 0
+
     def handle_starttag(self, tag, attrs):
-        properties = dict(attrs)
-        for key in ('src', 'href'):
-            item = properties.get(key)
-            if not item:
+        props = dict(attrs)
+        if props.get("id"):
+            require(props["id"] not in self.ids, "Repeated id: " + props["id"])
+            self.ids.add(props["id"])
+        self.headings += tag == "h1"
+        for key in ("src", "href"):
+            if props.get(key):
+                self.items.append((tag, props[key]))
+
+
+def validate(pages):
+    trees = {}
+    titles = set()
+    descriptions = set()
+    for path, raw in pages.items():
+        slug, lang = PAGES[path]
+        page = Links()
+        page.feed(raw)
+        trees[path] = page
+        require(
+            page.headings == 1 and f'<html lang="{lang}">' in raw,
+            f"Language or heading: {path}",
+        )
+        require(
+            raw.count('rel="canonical"') == 1
+            and f'rel="canonical" href="{SITE + path}"' in raw,
+            path,
+        )
+        for locale, prefix in {**LANGS, "x-default": ""}.items():
+            require(
+                f'hreflang="{locale}" href="{SITE + prefix + slug}"' in raw,
+                "Missing alternate: " + path,
+            )
+        schema = json.loads(
+            raw.split('<script type="application/ld+json">')[1].split("</script>")[0]
+        )
+        require(
+            schema["url"] == SITE + path and schema["inLanguage"] == lang,
+            "Invalid schema: " + path,
+        )
+        titles.add(raw.split("<title>")[1].split("</title>")[0])
+        descriptions.add(schema["description"])
+    require(
+        len(titles) == len(descriptions) == len(pages),
+        "Page titles or descriptions are duplicated",
+    )
+    for path, page in trees.items():
+        for tag, link in page.items:
+            full = urljoin(SITE + path, link)
+            u = urlsplit(full)
+            if not full.startswith(SITE):
+                require(
+                    tag == "a"
+                    and u.scheme == "https"
+                    and u.hostname in ("github.com", "developer-docs.amazon.com"),
+                    f"Unexpected dependency: {link}",
+                )
                 continue
-            url = urlsplit(item)
-            if url.scheme or url.netloc:
-                require(tag == 'a' and url.scheme == 'https' and url.hostname == 'github.com',
-                        f'Unexpected dependency: {item}')
-            elif url.path:
-                require(url.path.startswith('./') and url.path[2:] in FILES, f'Broken static reference {item}')
+            key, _, fragment = full.removeprefix(SITE).partition("#")
+            require(key in pages or key in FILES, f"{path}: broken resource {link}")
+            if fragment:
+                require(
+                    key in trees and fragment in trees[key].ids,
+                    f"{path}: unknown fragment {link}",
+                )
+
+
+def sitemap():
+    root = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
+    for path in PAGES:
+        ET.SubElement(ET.SubElement(root, "url"), "loc").text = SITE + path
+    ET.indent(root)
+    return ET.tostring(root, encoding="utf-8", xml_declaration=True)
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--out', type=Path, help='A new empty directory; omitted to validate only.')
+    parser.add_argument(
+        "--out", type=Path, help="A new empty directory; omit for validation only."
+    )
     args = parser.parse_args()
-    for path in ('README.md', 'README.en.md', 'README_CN.md', 'docs/isle/verification.md',
-                 'deploy/chatwoot/README.md', 'deploy/chatwoot/PORTAL.md', 'deploy/chatwoot/ACCEPTANCE-2.md'):
+    for path in (
+        "README.md",
+        "README.en.md",
+        "README_CN.md",
+        "README-Amazon.md",
+        "README-Amazon.zh-CN.md",
+        "docs/isle/verification.md",
+        "docs/isle/search-and-inbox.md",
+        "docs/isle/SDD-2.1.md",
+        "docs/isle/SDD-2.2-dual-graph-memory.md",
+        "deploy/chatwoot/README.md",
+        "deploy/chatwoot/PORTAL.md",
+        "deploy/chatwoot/ACCEPTANCE-2.md",
+    ):
         check_markdown(ROOT / path)
-    SiteLinks().feed((ROOT / 'presentation/index.html').read_text(encoding='utf-8'))
-    js = (ROOT / 'presentation/site.js').read_text(encoding='utf-8')
-    require('fetch(' not in js and 'XMLHttpRequest' not in js, 'The public demo must not send messages')
-    gallery = js.split('const screens = [', 1)[1].split('let active', 1)[0]
+    pages = {path: render(path, slug, lang) for path, (slug, lang) in PAGES.items()}
+    validate(pages)
+    for name in ("site.js", "guide.js"):
+        js = (ROOT / FILES[name]).read_text(encoding="utf-8")
+        require(
+            not re.search(r"\b(fetch|XMLHttpRequest|WebSocket|sendBeacon)\b", js),
+            "Unexpected network API in " + name,
+        )
+    gallery = (
+        (ROOT / FILES["site.js"])
+        .read_text(encoding="utf-8")
+        .split("const screens = [", 1)[1]
+        .split("let active", 1)[0]
+    )
     slides = re.findall(r"\[\s*'([a-z-]+)',", gallery)
-    require(len(slides) == 8, 'Expected eight interactive gallery tabs')
-    for slug in slides:
-        require(slug in IMAGES, 'Unknown screenshot: ' + slug)
+    require(
+        len(slides) == len(set(slides)) == 13 and set(slides) <= IMAGES,
+        "Invalid tour gallery",
+    )
     if args.out:
         dest = args.out.resolve()
-        require(not dest.exists() or (dest.is_dir() and not any(dest.iterdir())), 'Output must be empty')
+        require(
+            not dest.exists() or (dest.is_dir() and not any(dest.iterdir())),
+            "Output must be empty",
+        )
         dest.mkdir(exist_ok=True, parents=True)
     for name, source in FILES.items():
         path = ROOT / source
-        require(not path.is_symlink() and path.resolve().is_relative_to(ROOT), f'Unsafe asset: {path}')
+        require(
+            not path.is_symlink() and path.resolve().is_relative_to(ROOT),
+            f"Unsafe asset: {path}",
+        )
         raw = path.read_bytes()
-        require(raw and len(raw) < 4 * 1024 * 1024, f'Invalid asset size: {path}')
-        if name.endswith('.png'):
-            require(raw.startswith(b'\x89PNG\r\n\x1a\n'), f'Invalid screenshot: {path}')
+        require(raw and len(raw) < 4 * 1024 * 1024, f"Invalid asset size: {path}")
+        if name.endswith(".png"):
+            require(raw.startswith(b"\x89PNG\r\n\x1a\n"), f"Invalid screenshot: {path}")
         if args.out:
             target = dest / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(path, target)
-            require(hashlib.sha256(raw).digest() == hashlib.sha256(target.read_bytes()).digest(), name)
-    print(f'OK · 2 README galleries · {len(IMAGES)} screenshots · {len(FILES)} public assets')
+            require(
+                hashlib.sha256(raw).digest()
+                == hashlib.sha256(target.read_bytes()).digest(),
+                name,
+            )
+    if args.out:
+        for path, doc in pages.items():
+            folder = dest / path
+            folder.mkdir(exist_ok=True, parents=True)
+            (folder / "index.html").write_text(doc, encoding="utf-8")
+        (dest / "sitemap.xml").write_bytes(sitemap())
+    print(
+        f"OK · {len(pages)} canonical pages · {len(IMAGES)} screenshots · {len(slides)} tour tabs · sitemap · {len(FILES)} assets"
+    )
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

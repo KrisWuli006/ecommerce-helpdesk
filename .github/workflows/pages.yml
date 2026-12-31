@@ -30,6 +30,7 @@ jobs:
       - name: Validate bilingual galleries and build the static site
         run: |
           node --check presentation/site.js
+          node --check presentation/guide.js
           python3 -B scripts/isle/build_pages.py --out "$RUNNER_TEMP/isle-pages"
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

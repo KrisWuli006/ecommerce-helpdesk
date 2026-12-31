@@ -48,7 +48,7 @@ func projectSnippets(g Grant, raw []upstreamSnippet) []snippet {
 }
 
 func (a *API) snippets(c *gin.Context, s *session, id int64) error {
-	if !s.grant.Reply {
+	if !s.grant.Reply && !s.grant.AmazonReview {
 		return forbidden
 	}
 	ctx := c.Request.Context()
@@ -56,7 +56,7 @@ func (a *API) snippets(c *gin.Context, s *session, id int64) error {
 	if err != nil {
 		return err
 	}
-	if !chat.CanReply {
+	if !chat.CanReply && !chat.CanDraft {
 		return forbidden
 	}
 	var collection []upstreamSnippet

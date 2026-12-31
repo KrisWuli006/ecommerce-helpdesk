@@ -635,6 +635,7 @@ export default {
     }
   },
   menu: {
+    amazonDesk: 'Магазины Amazon',
     supportInbox: 'Обращения',
     sessionInProgress: 'Диалог выполняется',
     sessionUnread: 'Новый ответ',

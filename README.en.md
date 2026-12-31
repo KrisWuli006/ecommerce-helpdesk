@@ -1,6 +1,10 @@
-# Isle Desk · Knowledge-backed customer support for multiple stores
+# Open-Source Ecommerce Helpdesk · Isle Desk
 
-Maintained by [kris](https://github.com/KrisWuli006) · [简体中文](README.md) · [Interactive tour](https://kriswuli006.github.io/isle-desk/?lang=en) · [Quick start](#quick-start) · [Screenshots](#screenshots) · [Credits](#credits)
+Maintained by [kris](https://github.com/KrisWuli006) · [简体中文](README.md) · [Interactive tour](https://kriswuli006.github.io/ecommerce-helpdesk/en/) · [Quick start](#quick-start) · [Screenshots](#screenshots) · [Credits](#credits)
+
+[Amazon seller demo](https://kriswuli006.github.io/ecommerce-helpdesk/en/amazon-seller-support/) · [Case memory demo](https://kriswuli006.github.io/ecommerce-helpdesk/en/case-memory/) · [Connect Amazon mail and orders](README-Amazon.md)
+
+Isle Desk is a self-hosted ecommerce helpdesk with a shared inbox, store-scoped knowledge retrieval (RAG) and persistent case handoffs. Agents can send website replies directly. Amazon buyer emails use a separate, draft-only workflow.
 
 **Who pays for return shipping?** One store charges the buyer. Another offers the first pickup for free. Isle Desk brings a shared support inbox, the right store's knowledge base and the original policy into one view. The agent checks the terms, edits a draft and explicitly sends it.
 
@@ -8,7 +12,7 @@ Maintained by [kris](https://github.com/KrisWuli006) · [简体中文](README.md
 [![Vue](https://img.shields.io/badge/Vue-3-42B883?logo=vuedotjs&logoColor=white)](frontend/package.json)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](deploy/chatwoot/compose.yml)
 [![License](https://img.shields.io/badge/License-MIT-4058D9)](LICENSE)
-[![Pages](https://github.com/KrisWuli006/isle-desk/actions/workflows/pages.yml/badge.svg)](https://github.com/KrisWuli006/isle-desk/actions/workflows/pages.yml)
+[![Pages](https://github.com/KrisWuli006/ecommerce-helpdesk/actions/workflows/pages.yml/badge.svg)](https://github.com/KrisWuli006/ecommerce-helpdesk/actions/workflows/pages.yml)
 
 ![Store inbox, active conversation and highlighted source results](docs/public/showcase/knowledge.png)
 
@@ -25,6 +29,29 @@ Personal chat and support conversations have separate histories. Agents can look
 
 </details>
 
+## Amazon multi-store inbox and handoffs
+
+Triage US and UK emails by internal deadline, site or owner. Opening the queue never queries orders in bulk. The lab uses real email ingestion and synthetic orders. Live checks require seller authorization.
+
+![Amazon seller email inbox across marketplaces](docs/public/showcase/amazon-queue.png)
+
+### What did the previous agent check?
+
+The process graph shows unfinished checks. The asset graph links the store, past order check and source policy. Resume research rechecks policy versions before looking up the remaining conditions.
+
+![A handoff links open tasks to the current store policy](docs/public/showcase/case-process.png)
+
+<details>
+<summary><strong>See case assets, retrieval and the order card</strong></summary>
+
+![Store, owner and policy anchors](docs/public/showcase/case-assets.png)
+
+![Revalidated sources and fresh retrieval candidates](docs/public/showcase/case-recall.png)
+
+![Amazon order summary and draft-only editor](docs/public/showcase/amazon-order.png)
+
+</details>
+
 ## One question, two policies
 
 | Store | Check first | Example return policy |
@@ -32,7 +59,7 @@ Personal chat and support conversations have separate histories. Agents can look
 | Outdoor apparel | Within seven days; tried on only, unwashed with packaging and tags intact | For a size exchange the buyer pays return shipping. The store ships the replacement |
 | Home lighting | Within seven days; first exchange, lamp neither installed nor powered, all parts present | The store pays for an eligible return via its designated pickup service |
 
-[Try both stores](https://kriswuli006.github.io/isle-desk/?lang=en#try) · [Inspect the sample documents](deploy/chatwoot/seed_kb.py) · [Open the offline screenshot deck](https://kriswuli006.github.io/isle-desk/isle-desk-tour.html)
+[Try both stores](https://kriswuli006.github.io/ecommerce-helpdesk/en/#try) · [Inspect the sample documents](deploy/chatwoot/seed_kb.py) · [Open the offline screenshot deck](https://kriswuli006.github.io/ecommerce-helpdesk/isle-desk-tour.html)
 
 The tour runs entirely in your browser with fictional records. The screenshots show the real application, not a design mockup. For a live two-way conversation, run the local stack below.
 
@@ -52,8 +79,8 @@ The tour runs entirely in your browser with fictional records. The screenshots s
 On macOS or Linux, install Git, Python 3.11+, [uv](https://docs.astral.sh/uv/), curl, Node.js 22.16+, Go 1.26+, a C compiler and Docker Compose v2. Start Docker. The first run downloads dependencies, images and a local Chinese embedding model. No paid LLM key is required for sample retrieval or manual replies.
 
 ~~~bash
-git clone https://github.com/KrisWuli006/isle-desk.git
-cd isle-desk
+git clone https://github.com/KrisWuli006/ecommerce-helpdesk.git
+cd ecommerce-helpdesk
 python3 -B deploy/chatwoot/lab.py start
 python3 -B deploy/chatwoot/lab.py account
 ~~~
@@ -64,13 +91,15 @@ python3 -B deploy/chatwoot/lab.py account
 4. Check the visitor tab. Switch the agent to the lighting store and compare the answer to the same question.
 
 ~~~bash
-# Read-only checks on the seeded demo. No messages are sent.
+# Local checks record mock order verifications. No messages are sent.
 python3 -B deploy/chatwoot/lab.py verify
 # Stop the demo while retaining its data and local accounts.
 python3 -B deploy/chatwoot/lab.py stop
 ~~~
 
 This is a loopback-only demo, not a public production configuration. Never run the sample seed scripts on an existing business database. For existing installations see [the integration guide](deploy/chatwoot/README.md). The upstream root Compose stack is not the launcher for this demo.
+
+To try handoff memory, open the [local Amazon queue](http://127.0.0.1:18185/platform/amazon) as the operator. Choose Casey, then Check order → Case memory → Resume research. Change a task and refresh to see it restored.
 
 ## Screenshots
 
@@ -142,7 +171,13 @@ Type <kbd>/</kbd> at the beginning of a line. Filter by name or shortcode, then 
 - [Deployment](deploy/chatwoot/README.md) · [Sample binding](deploy/chatwoot/bindings.example.json) · [Visitor contract](deploy/chatwoot/PORTAL.md)
 - [Verification report](docs/isle/verification.md) · [Quality checks](deploy/chatwoot/check.sh) · [Design decisions](deploy/chatwoot/ITERATION-2.md)
 
-The local test covers two website inboxes and five sample documents. It does not certify marketplace channels, order or refund workflows, a generative model, or production capacity.
+The local test covers two website inboxes, two synthetic email inboxes and five sample documents. It does not certify marketplace channels, order or refund workflows, a generative model, or production capacity.
+
+## Amazon multi-store support
+
+Bind each Amazon seller, marketplace and approved mailbox to one workspace. Isle Desk receives buyer emails through an Email inbox, checks a single order number with the read-only Orders API, and prepares a human-reviewed draft. The final response remains in Seller Central or the approved Amazon email path.
+
+Amazon Messaging API v1 exposes available message actions for an order; it is not a general buyer-message history API. See [Amazon integration](README-Amazon.md), [dual-graph memory design](docs/isle/SDD-2.2-dual-graph-memory.md) and [Amazon multi-store SDD](docs/isle/SDD-2.1.md).
 
 ## Credits
 

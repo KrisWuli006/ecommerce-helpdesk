@@ -1,0 +1,66 @@
+{
+  "bindings": [
+    {
+      "id": "trail-us",
+      "name": "Trail · US",
+      "tenant_id": 101,
+      "base_url": "https://inbox.example.org",
+      "account_id": 21,
+      "inbox_id": 32,
+      "knowledge_base_ids": [
+        "returns-us"
+      ],
+      "snippet_codes": [
+        "us-returns"
+      ],
+      "amazon": {
+        "seller_id": "SELLER_A",
+        "marketplace_id": "ATVPDKIKX0DER",
+        "mailbox": "us@example.org",
+        "mode": "inbox",
+        "response_hours": 24
+      },
+      "members": [
+        {
+          "user_id": "agent-a",
+          "agent_id": 7,
+          "token_file": "operator-a.token",
+          "manage": true,
+          "reply": false,
+          "amazon_review": true
+        }
+      ]
+    },
+    {
+      "id": "lamp-uk",
+      "name": "Lamp · UK",
+      "tenant_id": 101,
+      "base_url": "https://inbox.example.org",
+      "account_id": 21,
+      "inbox_id": 33,
+      "knowledge_base_ids": [
+        "returns-uk"
+      ],
+      "snippet_codes": [
+        "uk-returns"
+      ],
+      "amazon": {
+        "seller_id": "SELLER_B",
+        "marketplace_id": "A1F83G8C2ARO7P",
+        "mailbox": "uk@example.org",
+        "mode": "inbox",
+        "response_hours": 24
+      },
+      "members": [
+        {
+          "user_id": "agent-a",
+          "agent_id": 7,
+          "token_file": "operator-a.token",
+          "manage": true,
+          "reply": false,
+          "amazon_review": true
+        }
+      ]
+    }
+  ]
+}

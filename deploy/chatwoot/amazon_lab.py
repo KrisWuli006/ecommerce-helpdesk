@@ -1,0 +1,267 @@
+"""Local-only synthetic message fixtures. No production mail or Amazon traffic."""
+
+import json
+import subprocess as sp
+
+
+def prepare_amazon(run_dir, scripts_dir, origin, compose, write_private):
+    path = run_dir / "bindings.json"
+    marker = run_dir / "amazon-demo-ready"
+    if marker.exists() or not (run_dir / "lab-ready").exists():
+        return
+    doc = json.loads(path.read_text())
+    website = {item["id"]: item for item in doc["bindings"]}
+    if set(website) != {"outdoor", "light"} or not all(
+        item["base_url"] == origin and "amazon" not in item for item in website.values()
+    ):
+        return
+    fixture = sp.run(
+        compose("exec", "-T", "rails", "bundle", "exec", "rails", "runner", "-"),
+        input=(scripts_dir / "seed_amazon.rb").read_bytes(),
+        capture_output=True,
+        timeout=180,
+        check=False,
+    )
+    line = next(
+        (
+            row
+            for row in fixture.stdout.decode(errors="replace").splitlines()
+            if row.startswith("ISLE_AMAZON:")
+        ),
+        "",
+    )
+    if fixture.returncode or not line:
+        raise RuntimeError(
+            "亚马逊邮件样例初始化失败，请确认本机使用配套的 CE 镜像和测试库。"
+        )
+    meta = json.loads(line.split(":", 1)[1])
+    fixture_map = {
+        "amz-us": ("outdoor", "DEMO_TRAIL", "ATVPDKIKX0DER"),
+        "amz-uk": ("light", "DEMO_LAMP", "A1F83G8C2ARO7P"),
+    }
+    if len(meta["boxes"]) != 2 or {b["id"] for b in meta["boxes"]} != set(fixture_map):
+        raise RuntimeError("未找到配套演示收件箱")
+    for entry in meta["boxes"]:
+        alias, seller, market = fixture_map[entry["id"]]
+        src = website[alias]
+        operators = [
+            {**m, "reply": False, "amazon_review": True}
+            for m in src["members"]
+            if m["agent_id"] == meta["agent"] and m["manage"] and m["reply"]
+        ]
+        if src["account_id"] != meta["account"] or len(operators) != 1:
+            raise RuntimeError("演示数据和本地坐席不匹配，未修改绑定。")
+        doc["bindings"].append(
+            {
+                **src,
+                "id": entry["id"],
+                "name": entry["name"],
+                "inbox_id": entry["inbox_id"],
+                "members": operators,
+                "amazon": {
+                    "mode": "demo",
+                    "seller_id": seller,
+                    "marketplace_id": market,
+                    "mailbox": entry["mailbox"],
+                    "response_hours": 24,
+                },
+            }
+        )
+    write_private(path, doc)
+    write_private(marker, "ready")
+
+
+def check_amazon(ask, boxes, viewer, require, expect_status):
+    stores = {b["id"]: b for b in boxes if b.get("amazon")}
+    require(set(stores) == {"amz-us", "amz-uk"}, "two Amazon demo inboxes")
+    for slug, site, suffix, shipping, kb in (
+        ("amz-us", "US", "1001", "MERCHANT", "青岚户外"),
+        ("amz-uk", "UK", "2002", "AMAZON", "栖木家居"),
+    ):
+        current = stores[slug]
+        if current["amazon"]["mode"] != "demo":
+            raise RuntimeError("验收仅运行于本机模拟店，不核对真实订单。")
+        require(
+            current["amazon"]["site"] == site
+            and current["amazon"]["mode"] == "demo"
+            and not current["reply"]
+            and current["amazon_review"],
+            "explicit demo mode, drafts only: " + site,
+        )
+        require(
+            "mailbox" not in str(current) and "seller_id" not in str(current),
+            "private mapping omitted: " + site,
+        )
+        base = "/" + slug + "/conversations"
+        require(
+            expect_status(lambda base=base: ask(base, who=viewer), {403, 404}),
+            "unbound user denied: " + site,
+        )
+        rows = ask(base + "?scope=all&status=open")["conversations"]
+        require(
+            len(rows) >= 2
+            and all(r["channel"] == "Email" and not r["can_reply"] for r in rows),
+            "inbound email projection: " + site,
+        )
+        row = next(
+            (
+                r
+                for r in rows
+                if r["can_draft"]
+                and r["customer"] == ("Casey M." if site == "US" else "Jamie S.")
+            ),
+            None,
+        )
+        require(row is not None, "assigned agent can draft: " + site)
+        thread = base + "/" + str(row["id"])
+        history = ask(thread + "/messages")
+        require(
+            len(history["messages"]) == 1
+            and "000-0000000" not in str(history)
+            and "@buyer.example" not in str(history),
+            "MIME replay deduplicated and masked: " + site,
+        )
+        revision = history["conversation"]["revision"]
+        info = ask(thread + "/amazon/order", {"revision": revision})
+        require(
+            info["number_suffix"] == suffix
+            and info["fulfilled_by"] == shipping
+            and info["mode"] == "demo"
+            and info["site"] == site,
+            "read-only demo order: " + site,
+        )
+        require(
+            expect_status(
+                lambda thread=thread, revision=revision: ask(
+                    thread + "/amazon/order",
+                    {"revision": revision, "order_id": "000-0000000-1234567"},
+                ),
+                {400},
+            ),
+            "client-specified order refused: " + site,
+        )
+        hits = ask(thread + "/search", {"query": "换货运费"})
+        require(
+            hits and all(h["knowledge_base"].startswith(kb) for h in hits),
+            "store evidence isolation: " + site,
+        )
+        memory = ask(thread + "/memory")
+        require(
+            memory["revision"] == revision
+            and memory["writable"]
+            and memory["order"]["state"] == "checked"
+            and memory["order"]["suffix"] == suffix,
+            "case projection matches verified order: " + site,
+        )
+        require(
+            "000-0000000" not in str(memory)
+            and "@buyer.example" not in str(memory)
+            and "token" not in str(memory)
+            and "customer" not in memory
+            and "draft" not in memory,
+            "handoff excludes raw mail, order IDs and drafts: " + site,
+        )
+        require(
+            expect_status(
+                lambda thread=thread: ask(thread + "/memory", who=viewer), {403, 404}
+            ),
+            "unbound agent cannot restore memory: " + site,
+        )
+        context = ask(
+            thread + "/memory/recall",
+            {"revision": revision, "version": memory["version"], "language": "zh"},
+        )
+        require(
+            not context["partial"]
+            and all(
+                ref["knowledge_base"].startswith(kb)
+                for ref in context["pinned"] + context["matches"]
+            )
+            and len(context["pinned"]) + context["skipped"] == len(memory["evidence"]),
+            "pinned and fresh references reauthorized: " + site,
+        )
+        require(
+            expect_status(
+                lambda thread=thread, revision=revision, memory=memory: ask(
+                    thread + "/memory",
+                    {
+                        "revision": revision,
+                        "version": memory["version"],
+                        "action": "pending",
+                        "key": "delivery",
+                        "note": "raw",
+                    },
+                ),
+                {400},
+            ),
+            "free-text memory rejected: " + site,
+        )
+
+
+def prepare_handoffs(run_dir, origin, sign_in, api, write_private):
+    """Seed only new, named loopback fixtures. Never replace an existing handoff."""
+    marker = run_dir / "case-memory-ready"
+    if marker.exists() or not (run_dir / "amazon-demo-ready").exists():
+        return
+    bindings = json.loads((run_dir / "bindings.json").read_text())["bindings"]
+    demo = {item["id"]: item for item in bindings if item.get("amazon")}
+    if set(demo) != {"amz-us", "amz-uk"} or not all(
+        item["base_url"] == origin
+        and item["amazon"]["mode"] == "demo"
+        and item["amazon"]["mailbox"].endswith(".example")
+        and item["amazon"]["seller_id"].startswith("DEMO_")
+        for item in demo.values()
+    ):
+        return
+    operator = sign_in("operator", False)
+
+    def ask(path, body=None):
+        return api(
+            "support/bindings/" + path,
+            body,
+            operator["token"],
+            operator["active_tenant"]["id"],
+        )["data"]
+
+    for slug, buyer, query, tasks in (
+        (
+            "amz-us",
+            "Casey M.",
+            "防风外套 换货 运费",
+            ["delivery", "packaging", "return_fee"],
+        ),
+        ("amz-uk", "Jamie S.", "台灯 首次换货 上门取件", ["packaging", "follow_up"]),
+    ):
+        base = slug + "/conversations"
+        rows = ask(base + "?scope=all&status=open")["conversations"]
+        chat = next(
+            (r for r in rows if r["customer"] == buyer and r.get("can_draft")), None
+        )
+        if chat is None:
+            continue
+        path = base + "/" + str(chat["id"])
+        memory = ask(path + "/memory")
+        if memory["version"] != 0:
+            continue
+        hits = ask(path + "/search", {"query": query})
+        if not hits:
+            raise RuntimeError("示例政策未就绪，请检查本机嵌入服务与知识索引。")
+        source = ask(path + "/sources/" + hits[0]["chunk_id"])
+        edits = [{"action": "topic", "key": "exchange"}]
+        edits.extend({"action": "pending", "key": key} for key in tasks)
+        if slug == "amz-us":
+            edits.append({"action": "done", "key": "delivery"})
+        edits.append(
+            {
+                "action": "pin",
+                "key": source["chunk_id"],
+                "source_version": source["version"],
+            }
+        )
+        for edit in edits:
+            memory = ask(
+                path + "/memory",
+                {**edit, "revision": memory["revision"], "version": memory["version"]},
+            )
+        ask(path + "/amazon/order", {"revision": memory["revision"]})
+    write_private(marker, "ready")

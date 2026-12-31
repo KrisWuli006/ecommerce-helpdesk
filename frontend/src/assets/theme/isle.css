@@ -164,10 +164,10 @@
     margin: 0;
     padding-right: 0;
   }
-  .main .aside_box:not(.aside_box--collapsed) .menu_box .menu_item[data-guide='nav-support'] {
+  .main .aside_box:not(.aside_box--collapsed) .menu_box:not(:has(+ .menu_box [data-guide='nav-amazon'])) .menu_item:is([data-guide='nav-support'],[data-guide='nav-amazon']) {
     margin-bottom: 12px;
   }
-  .main .aside_box:not(.aside_box--collapsed) .menu_box:has([data-guide='nav-support'])::after {
+  .main .aside_box:not(.aside_box--collapsed) .menu_box:has(:is([data-guide='nav-support'],[data-guide='nav-amazon'])):not(:has(+ .menu_box [data-guide='nav-amazon']))::after {
     content: '';
     border-bottom: 1px solid var(--isle-border);
     margin: 0 8px 12px;

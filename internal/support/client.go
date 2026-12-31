@@ -14,6 +14,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/Tencent/WeKnora/internal/amazon"
 )
 
 type problem struct {
@@ -123,7 +125,9 @@ func (s *session) verify(ctx context.Context, force bool) error {
 		hash    [32]byte
 		expires time.Time
 	}
-	if saved, ok := s.checked.Load(key); ok && !force {
+	// An Amazon inbox must still be the configured email address even if
+	// an administrator changed it underneath the current session.
+	if saved, ok := s.checked.Load(key); ok && !force && g.Amazon == nil {
 		v := saved.(verification)
 		if time.Now().Before(v.expires) && fingerprint == v.hash {
 			return nil
@@ -155,7 +159,9 @@ func (s *session) verify(ctx context.Context, force bool) error {
 	}
 	var inboxes struct {
 		Payload []struct {
-			ID int64 `json:"id"`
+			ID      int64  `json:"id"`
+			Channel string `json:"channel_type"`
+			Email   string `json:"email"`
 		} `json:"payload"`
 	}
 	if err := s.call(ctx, s.accountURL()+"/inboxes", nil, &inboxes); err != nil {
@@ -163,6 +169,12 @@ func (s *session) verify(ctx context.Context, force bool) error {
 	}
 	for _, i := range inboxes.Payload {
 		if i.ID == g.InboxID {
+			if g.Amazon != nil {
+				if i.Channel != "Channel::Email" || !strings.EqualFold(i.Email, g.Amazon.Mailbox) {
+					return denied
+				}
+				return nil
+			}
 			s.checked.Store(key, verification{fingerprint, time.Now().Add(30 * time.Second)})
 			return nil
 		}
@@ -183,6 +195,9 @@ type upstreamMessage struct {
 	Status       string          `json:"status"`
 	Attrs        struct {
 		Deleted bool `json:"deleted"`
+		Email   struct {
+			Subject string `json:"subject"`
+		} `json:"email"`
 	} `json:"content_attributes"`
 	Attachments []struct {
 		FileType string `json:"file_type"`
@@ -221,6 +236,7 @@ type Message struct {
 	Status     string `json:"status,omitempty"`
 }
 type Chat struct {
+	CanDraft        bool     `json:"can_draft"`
 	ID              int64    `json:"id"`
 	Customer        string   `json:"customer"`
 	Channel         string   `json:"channel"`
@@ -243,12 +259,14 @@ type listPage struct {
 	More          bool   `json:"more"`
 }
 type chatPage struct {
-	Chat     Chat      `json:"conversation"`
-	Messages []Message `json:"messages"`
-	Before   int64     `json:"before"`
-	After    int64     `json:"after"`
-	More     bool      `json:"more"`
-	Pending  *Receipt  `json:"pending,omitempty"`
+	candidate amazon.Candidate
+	Memory    *caseHint `json:"memory,omitempty"`
+	Chat      Chat      `json:"conversation"`
+	Messages  []Message `json:"messages"`
+	Before    int64     `json:"before"`
+	After     int64     `json:"after"`
+	More      bool      `json:"more"`
+	Pending   *Receipt  `json:"pending,omitempty"`
 }
 
 func clip(text string, limit int) string {
@@ -273,7 +291,8 @@ func (v upstreamMessage) public(g Grant, id int64) (Message, bool) {
 		return Message{}, false
 	}
 	text := ""
-	if v.ContentType == "text" || v.ContentType == "input_text" || v.ContentType == "input_textarea" {
+	if v.ContentType == "text" || v.ContentType == "input_text" || v.ContentType == "input_textarea" ||
+		(g.Amazon != nil && side == "in" && v.ContentType == "incoming_email") {
 		text = clip(v.Text, 12000)
 	}
 	attached := len(v.Attachments) > 0
@@ -285,12 +304,23 @@ func (v upstreamMessage) public(g Grant, id int64) (Message, bool) {
 	case "sent", "delivered", "read", "failed":
 		status = v.Status
 	}
-	return Message{ID: v.ID, Side: side, Content: text, CreatedAt: v.Timestamp, Sender: clip(v.Sender.Name, 80), Status: status, Attachment: attached}, true
+	sender := clip(v.Sender.Name, 80)
+	if g.Amazon != nil {
+		text = maskedMail(text)
+		sender = maskedMail(sender)
+	}
+	return Message{ID: v.ID, Side: side, Content: text, CreatedAt: v.Timestamp, Sender: sender, Status: status, Attachment: attached}, true
 }
 func (s *session) project(c upstreamChat) (Chat, error) {
 	g := s.grant
 	if c.Account != g.AccountID || c.Inbox != g.InboxID || c.ID <= 0 {
 		return Chat{}, denied
+	}
+	if g.Amazon != nil {
+		if c.Meta.Channel != "Channel::Email" {
+			return Chat{}, denied
+		}
+		c.Meta.Sender.Name = maskedMail(c.Meta.Sender.Name)
 	}
 	var preview string
 	var last, template int64
@@ -326,11 +356,12 @@ func (s *session) project(c upstreamChat) (Chat, error) {
 	if last == 0 && template == 0 {
 		fallback = c.LastActivity
 	}
-	version, _ := json.Marshal([]any{g.ID, g.TenantID, g.BaseURL, g.AccountID, g.InboxID, g.KnowledgeBases, g.AgentID, g.Reply, g.Manage, c.ID, c.Status, c.CanReply, c.Meta.Assignee.ID, c.Meta.AssigneeType, fallback, template, last, preview})
+	version, _ := json.Marshal([]any{g.ID, g.TenantID, g.BaseURL, g.AccountID, g.InboxID, g.KnowledgeBases, g.AgentID, g.Reply, g.Manage, g.Amazon, g.AmazonReview, c.ID, c.Status, c.CanReply, c.Meta.Assignee.ID, c.Meta.AssigneeType, fallback, template, last, preview})
 	revision := fmt.Sprintf("%x", sha256.Sum256(version))
 	return Chat{ID: c.ID, Customer: clip(c.Meta.Sender.Name, 80), Channel: strings.TrimPrefix(c.Meta.Channel, "Channel::"), Assignee: clip(c.Meta.Assignee.Name, 80), Mine: mine,
 		Unassigned: unassigned, Status: c.Status, Preview: clip(preview, 110), LastActivity: c.LastActivity, WaitingSince: c.WaitingSince, Labels: c.Labels,
-		CanReply:        g.Reply && mine && c.CanReply && c.Status == "open",
+		CanReply:        g.Amazon == nil && g.Reply && mine && c.CanReply && c.Status == "open",
+		CanDraft:        g.Amazon != nil && g.AmazonReview && mine && c.Status == "open",
 		CanClaim:        g.Manage && unassigned && c.Status == "open",
 		CanChangeStatus: g.Manage && mine && (c.Status == "open" || c.Status == "resolved"),
 		Revision:        revision}, nil
@@ -428,6 +459,12 @@ func (s *session) history(ctx context.Context, id, before, after int64) (chatPag
 			out.Before = v.ID
 		}
 		if p, ok := v.public(s.grant, id); ok {
+			if s.grant.Amazon != nil && p.Side == "in" && p.Content != "" {
+				// Content is emitted only after masking. Matching includes the
+				// mail subject but never a private note, attachment or raw HTML.
+				out.candidate.Observe(v.Text)
+				out.candidate.Observe(v.Attrs.Email.Subject)
+			}
 			out.Messages = append(out.Messages, p)
 		}
 	}

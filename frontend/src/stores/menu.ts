@@ -33,6 +33,7 @@ export const useMenuStore = defineStore('menuStore', () => {
     },
     { title: '', titleKey: 'menu.knowledgeBase', icon: 'zhishiku', path: 'knowledge-bases' },
     { title: '', titleKey: 'menu.supportInbox', icon: 'support', path: 'support' },
+    { title: 'Amazon', titleKey: 'menu.amazonDesk', icon: 'amazon', path: 'amazon' },
     // Artifacts only exist where skills run in a sandbox.
     { title: '', titleKey: 'menu.artifacts', icon: 'artifact', path: 'artifacts', requiredCapability: 'settings.sandbox' },
     { title: '', titleKey: 'menu.agents', icon: 'agent', path: 'agents', requiredCapability: 'agents' },
@@ -75,14 +76,19 @@ export const useMenuStore = defineStore('menuStore', () => {
   )
 
   const supportVisible = ref(false)
+  const amazonVisible = ref(false)
   const auth = useAuthStore()
   watch(() => [auth.user?.id, auth.effectiveTenantId, auth.isLoggedIn] as const, ([user, tenant, loggedIn], _, cleanup) => {
     supportVisible.value = false
+    amazonVisible.value = false
     if (!loggedIn || !user || !tenant) return
     const ctrl = new AbortController()
     cleanup(() => ctrl.abort())
     void supportAPI.bindings(ctrl.signal).then(rows => {
-      if (!ctrl.signal.aborted) supportVisible.value = rows.length > 0
+      if (!ctrl.signal.aborted) {
+        supportVisible.value = rows.length > 0
+        amazonVisible.value = rows.some(item => !!item.amazon)
+      }
     }).catch(() => { /* Integration is optional; never block native navigation. */ })
   }, { immediate: true })
 
@@ -96,6 +102,7 @@ export const useMenuStore = defineStore('menuStore', () => {
     const deploymentCapabilities = useDeploymentCapabilitiesStore()
     return menuArr.filter(item => {
       if (item.path === 'support' && !supportVisible.value) return false
+      if (item.path === 'amazon' && !amazonVisible.value) return false
       if (authStore.isLiteMode && liteHiddenPaths.has(item.path)) {
         return false
       }
@@ -174,6 +181,7 @@ export const useMenuStore = defineStore('menuStore', () => {
     menuArr,
     visibleMenuArr,
     supportVisible,
+    amazonVisible,
     isFirstSession,
     firstQuery,
     firstMentionedItems,

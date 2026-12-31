@@ -11,7 +11,7 @@
                     <AssistantButton data-guide="assistant-entry" icon-only :icon-size="18" :label="assistantName"
                         :active="assistantStore.visible" @click="assistantStore.toggle()" />
                 </t-tooltip>
-                <t-tooltip v-if="route.name !== 'supportInbox'" placement="bottom">
+                <t-tooltip v-if="route.name !== 'supportInbox' && route.name !== 'amazonDesk'" placement="bottom">
                     <template #content>
                         <span class="cmdk-tip">
                             <span class="cmdk-tip-label">{{ t('menu.search') }}</span>
@@ -121,7 +121,7 @@
             </div>
 
             <!-- 历史会话：按来源筛选后统一按日期分组展示 -->
-            <div class="submenu" v-if="!uiStore.sidebarCollapsed && (route.name !== 'supportInbox' || hasAnySession)">
+            <div class="submenu" v-if="!uiStore.sidebarCollapsed && ((route.name !== 'supportInbox' && route.name !== 'amazonDesk') || hasAnySession)">
                 <!-- Stable, always-mounted source filter: reserving its row here
                      (instead of embedding it in the first date group, which
                      appears/disappears while a bucket loads) prevents the
@@ -213,7 +213,7 @@
 
         <!-- 下半部分：用户菜单 -->
         <div class="menu_bottom">
-            <button v-if="!uiStore.sidebarCollapsed && route.name === 'supportInbox'" type="button"
+            <button v-if="!uiStore.sidebarCollapsed && (route.name === 'supportInbox' || route.name === 'amazonDesk')" type="button"
                 class="isle-nav-search" @click="commandPaletteStore.openPalette('')">
                 <t-icon name="search" size="16px" />
                 <span>{{ t('menu.search') }}</span><kbd>{{ cmdModKeyLabel }} K</kbd>
@@ -463,6 +463,8 @@ const isMenuItemActive = (itemPath: string): boolean => {
     const currentRoute = route.name;
 
     switch (itemPath) {
+        case 'amazon':
+            return currentRoute === 'amazonDesk';
         case 'support':
             return currentRoute === 'supportInbox';
         case 'knowledge-bases':
@@ -490,13 +492,13 @@ const isMenuItemActive = (itemPath: string): boolean => {
 
 // Navigation icons inherit the active product color and dark theme.
 const navIcons: Record<string, string> = {
-    creatChat: 'chat-add', 'knowledge-bases': 'book-open', support: 'service',
+    creatChat: 'chat-add', 'knowledge-bases': 'book-open', support: 'service', amazon: 'shop',
     agents: 'user-circle', artifacts: 'layers', automations: 'control-platform',
     toolbox: 'tools', organizations: 'usergroup',
 }
 
 // 分离上下两部分菜单（使用 visibleMenuArr 以便 lite 模式过滤 logout）
-const TOP_MENU_PATHS = new Set(['creatChat', 'knowledge-bases', 'support', 'artifacts', 'agents', 'automations', 'toolbox', 'organizations']);
+const TOP_MENU_PATHS = new Set(['creatChat', 'knowledge-bases', 'support', 'amazon', 'artifacts', 'agents', 'automations', 'toolbox', 'organizations']);
 
 const topMenuItems = computed<MenuItem[]>(() => {
     return (visibleMenuArr.value as unknown as MenuItem[]).filter((item: MenuItem) => TOP_MENU_PATHS.has(item.path));

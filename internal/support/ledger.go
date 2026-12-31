@@ -42,6 +42,7 @@ type operation struct {
 	ConversationID int64
 	AgentID        int64
 	Scope          string
+	CaseScope      string
 	BodyMAC        string
 	IntentMAC      string
 	Revision       string
@@ -149,7 +150,7 @@ func (s *session) execute(ctx context.Context, db *gorm.DB, id int64, key, kind 
 	}
 	switch kind {
 	case "reply":
-		if !g.Reply {
+		if !g.Reply || g.Amazon != nil {
 			return Receipt{}, forbidden
 		}
 		if cmd.Text == "" || utf8.RuneCountInString(cmd.Text) > 2000 || cmd.Status != "" {
@@ -198,7 +199,7 @@ func (s *session) execute(ctx context.Context, db *gorm.DB, id int64, key, kind 
 	if kind == "reply" && !current.CanReply || kind == "claim" && !current.CanClaim || kind == "status" && (!current.CanChangeStatus || current.Status == cmd.Status) {
 		return Receipt{}, forbidden
 	}
-	op := operation{Receipt: Receipt{RequestID: key, Kind: kind, State: opPending}, TenantID: g.TenantID, UserID: g.UserID, BindingID: g.ID, AgentID: g.AgentID, ConversationID: id, Scope: scope, Revision: cmd.Revision, LockSlot: &scope, RevisionSlot: &rev, IntentMAC: digest, BodyMAC: s.mac("reply", cmd.Text)}
+	op := operation{Receipt: Receipt{RequestID: key, Kind: kind, State: opPending}, TenantID: g.TenantID, UserID: g.UserID, BindingID: g.ID, AgentID: g.AgentID, ConversationID: id, Scope: scope, CaseScope: s.caseScope(id), Revision: cmd.Revision, LockSlot: &scope, RevisionSlot: &rev, IntentMAC: digest, BodyMAC: s.mac("reply", cmd.Text)}
 	insert := db.Clauses(clause.OnConflict{DoNothing: true}).Create(&op)
 	if insert.Error != nil {
 		return Receipt{}, dbProblem

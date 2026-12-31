@@ -7,6 +7,7 @@ import {
   supportAPI as api,
   type Binding,
   type Message,
+  type HistoryPage,
   type Filter,
   type Status,
   type SupportChat,
@@ -32,6 +33,7 @@ export function useInbox() {
   const current = ref<SupportChat | null>(null),
     messages = ref<Message[]>([]),
     hasEarlier = ref(false)
+  const memoryHint = ref<HistoryPage['memory']>()
   const selected = ref(0),
     pending = ref<Receipt | null>(null),
     loading = ref(true),
@@ -74,7 +76,7 @@ export function useInbox() {
         delete drafts.value[key.value]
         return
       }
-      if (!current.value?.can_reply) return
+      if (!current.value?.can_reply && !current.value?.can_draft) return
       drafts.value[key.value] = {
         text: value,
         revision: drafts.value[key.value]?.revision ?? current.value.revision,
@@ -97,9 +99,19 @@ export function useInbox() {
       !hasUnknown.value &&
       now.value - lastOK.value < 30000,
   )
+  const editable = computed(() => !!current.value?.can_reply || !!current.value?.can_draft)
+  const canCopy = computed(
+    () =>
+      canAct.value &&
+      current.value?.can_draft &&
+      !stale.value &&
+      !!draft.value.trim() &&
+      Array.from(draft.value.trim()).length <= 2000,
+  )
   const sendable = computed(
     () =>
       canAct.value &&
+      !binding.value?.amazon &&
       current.value?.can_reply &&
       !stale.value &&
       draft.value.trim().length > 0 &&
@@ -158,6 +170,7 @@ export function useInbox() {
     detailAbort?.abort()
     detailAbort = undefined
     current.value = null
+    memoryHint.value = undefined
     pending.value = null
     selected.value = 0
     messages.value = []
@@ -282,6 +295,7 @@ export function useInbox() {
         if (!alive || ctrl.signal.aborted || key.value !== k) return
         if (h.conversation.id !== id) throw Error('scope mismatch')
         const tailChanged = older && h.conversation.revision !== current.value?.revision
+        if (fresh || current.value?.revision !== h.conversation.revision) memoryHint.value = h.memory
         current.value = h.conversation
         pending.value = h.pending ?? null
         if (pending.value) delete uncertain.value[k]
@@ -653,6 +667,9 @@ export function useInbox() {
     hasUnknown,
     key,
     sendable,
+    memoryHint,
+    editable,
+    canCopy,
     draft,
     navigate,
     fetchRows,

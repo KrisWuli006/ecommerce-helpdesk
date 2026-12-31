@@ -19,6 +19,7 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+from amazon_lab import prepare_amazon, prepare_handoffs
 from seed_kb import provision
 
 DIR = Path(__file__).resolve().parent
@@ -485,6 +486,8 @@ def start():
             raise RuntimeError("测试数据初始化失败；检查本机 Chatwoot 数据库和 Rails 版本")
         seed_weknora(json.loads(raw))
     prepare_snippets()
+    prepare_amazon(RUN, DIR, CW_URL, compose, write_private)
+    prepare_handoffs(RUN, CW_URL, lab_user, api, write_private)
     if not PORTAL_CONFIG.exists():
         site = json.loads((RUN / "site.json").read_text())
         write_private(

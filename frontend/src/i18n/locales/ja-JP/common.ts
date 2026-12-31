@@ -45,6 +45,7 @@ export default {
     nameDescending: 'Z–A'
   },
   menu: {
+    amazonDesk: 'Amazon ストア',
     supportInbox: 'サポート受信箱',
     sessionInProgress: '会話中',
     sessionUnread: '新しい回答',

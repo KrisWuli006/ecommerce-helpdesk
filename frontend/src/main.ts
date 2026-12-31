@@ -8,6 +8,7 @@ import "tdesign-vue-next/dist/tdesign.css";
 import "@/assets/theme/theme.css";
 import "@/assets/theme/tdesign-overrides.less";
 import "@/assets/theme/isle.css";
+import "@/views/support/amazon.css";
 import "@/assets/dropdown-menu.less";
 import "highlight.js/styles/github.css";
 import "@/components/css/chat-hljs-theme.less";

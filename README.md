@@ -1,6 +1,10 @@
-# 澄屿 Isle Desk · 多店铺知识客服工作台
+# 开源电商客服系统 · 澄屿 Isle Desk
 
-维护者：[kris](https://github.com/KrisWuli006) · [English](README.en.md) · [在线演示](https://kriswuli006.github.io/isle-desk/) · [快速启动](#快速启动) · [能力展示](#能力展示) · [上游与许可](#上游与许可)
+维护者：[kris](https://github.com/KrisWuli006) · [English](README.en.md) · [在线演示](https://kriswuli006.github.io/ecommerce-helpdesk/) · [快速启动](#快速启动) · [能力展示](#能力展示) · [上游与许可](#上游与许可)
+
+[亚马逊多店客服演示](https://kriswuli006.github.io/ecommerce-helpdesk/amazon-seller-support/) · [双图交接演示](https://kriswuli006.github.io/ecommerce-helpdesk/case-memory/) · [邮箱与订单接入指南](README-Amazon.zh-CN.md)
+
+澄屿是可自托管的多店铺客服工作台。网站聊天和 Amazon 买家邮件共用收件箱入口，客服使用本店知识库（RAG）查证，在换班后恢复待办和政策依据。网站支持人工发送；Amazon 只生成可编辑草稿，由坐席到对应平台确认后回复。
 
 **同样是换货，为什么一家店让顾客付运费，另一家却能免费上门取件？** 澄屿把网站咨询、店铺知识和原文放在同一张工作台里。客服接手会话后，只查当前店铺允许的资料，核对条款，把依据放入草稿，编辑好再发给顾客。
 
@@ -8,7 +12,7 @@
 [![Vue](https://img.shields.io/badge/Vue-3-42B883?logo=vuedotjs&logoColor=white)](frontend/package.json)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](deploy/chatwoot/compose.yml)
 [![License](https://img.shields.io/badge/License-MIT-4058D9)](LICENSE)
-[![Pages](https://github.com/KrisWuli006/isle-desk/actions/workflows/pages.yml/badge.svg)](https://github.com/KrisWuli006/isle-desk/actions/workflows/pages.yml)
+[![Pages](https://github.com/KrisWuli006/ecommerce-helpdesk/actions/workflows/pages.yml/badge.svg)](https://github.com/KrisWuli006/ecommerce-helpdesk/actions/workflows/pages.yml)
 
 ![澄屿多店铺客服工作台：左侧为店铺和会话，中间为客户消息，右侧高亮换货运费依据](docs/public/showcase/knowledge.png)
 
@@ -25,6 +29,29 @@
 
 </details>
 
+## 亚马逊多店铺管理与客服交接
+
+美国站和英国站的邮件一起排队，按等待时限排序。进入会话后再查该店订单，队列本身不批量查询订单。示例使用真实邮件处理器和虚构订单；实盘需要卖家授权。
+
+![亚马逊多店铺客服系统：跨站点筛选买家邮件与待处理会话](docs/public/showcase/amazon-queue.png)
+
+### 换班之后，哪些条件还没核对？
+
+处理图记住未完成的核对项，资产图指向当前店铺、订单核对记录和政策原文。点「继续查证」，系统复核原文版本、排除已失效的条款，再按未完成项检索。
+
+![双图记忆：换货来信、待办、政策与核对记录](docs/public/showcase/case-process.png)
+
+<details>
+<summary><strong>展开资产图、按待办续查与订单核对</strong></summary>
+
+![客服资产图：当前美国站的收件箱、负责人和政策](docs/public/showcase/case-assets.png)
+
+![复核上次政策，并将新检索结果作为候选展示](docs/public/showcase/case-recall.png)
+
+![核对订单后人工编辑 Amazon 草稿](docs/public/showcase/amazon-order.png)
+
+</details>
+
 ## 它解决什么问题
 
 售后客服最容易出错的地方，不是找不到一条答案，而是把另一家店的规则当成了这家店的承诺。
@@ -34,7 +61,7 @@
 | 青岚户外 · 防风外套 | 是否在签收 7 天内，仅试穿、未水洗，吊牌和包装完整 | 尺码不合适时买家承担寄回运费，店铺承担换出运费 |
 | 栖木家居 · 月白台灯 | 是否为首次换货、未安装未通电、包装配件完整 | 符合条件时可预约指定免费上门取件，店铺承担寄回运费 |
 
-[在线切换两家店看依据](https://kriswuli006.github.io/isle-desk/#try) · [查看示例知识原文](deploy/chatwoot/seed_kb.py) · [下载离线截图展示册](https://kriswuli006.github.io/isle-desk/isle-desk-tour.html)
+[在线切换两家店看依据](https://kriswuli006.github.io/ecommerce-helpdesk/#try) · [查看示例知识原文](deploy/chatwoot/seed_kb.py) · [下载离线截图展示册](https://kriswuli006.github.io/ecommerce-helpdesk/isle-desk-tour.html)
 
 两套政策均为虚构示例。在线演示只在浏览器中运行，不接触真实会话或模型。下方截图来自实际运行的产品。本地安装后，访客与客服可以通过真实网站渠道双向收发消息。
 
@@ -43,6 +70,8 @@
 | 模块 | 工作方式 |
 | --- | --- |
 | **共享收件箱** | 切换店铺，查看我的、未分配、全部和已解决会话。按等待时长排序，筛选已加载的来信 |
+| **亚马逊多店客服** | 按站点、负责人和内部时限筛选。接入授权邮件、可选 SP-API 订单只读核对；不模拟卖家平台发送 |
+| **双图记忆** | 刷新后恢复问题和待办，原文版本变化时排除旧内容；不会把一次核对当作永久事实 |
 | **有出处的知识检索** | 用客户消息或选中的一句话准备检索词。由客服确认后检索当前店铺，打开原文并定位到对应片段 |
 | **快捷回复与草稿** | 行首输入 `/` 找常用语；按店铺短码和当前坐席权限过滤。摘录、常用语都先进入可编辑草稿 |
 | **发送与回执** | 发送前重查会话版本和负责人。重复提交返回已有结果，结果不明时先核对，不自动重发 |
@@ -54,8 +83,8 @@
 适合 **macOS / Linux**。需要 Git、Python 3.11+、[uv](https://docs.astral.sh/uv/)、curl、Node.js 22.16+、Go 1.26+、C 编译器和 Docker Compose v2。先启动 Docker。首次启动会下载依赖、容器和本地中文嵌入模型。示例知识检索和手工回复不需要付费模型 API。
 
 ~~~bash
-git clone https://github.com/KrisWuli006/isle-desk.git
-cd isle-desk
+git clone https://github.com/KrisWuli006/ecommerce-helpdesk.git
+cd ecommerce-helpdesk
 python3 -B deploy/chatwoot/lab.py start
 python3 -B deploy/chatwoot/lab.py account
 ~~~
@@ -64,6 +93,7 @@ python3 -B deploy/chatwoot/lab.py account
 2. 在另一个标签页打开 [访客端](http://127.0.0.1:18187/)，问「防风外套只试穿过一次，换小一码的寄回运费谁出？」。
 3. 回到青岚店的「未分配」，接手会话。点击「退换运费」→「查看原文」→「插入摘录」，编辑后点击「发送给客户」。回访客页查看回复。
 4. 换到栖木家居的会话搜索「换货运费」，比较两店资料。只读坐席只能看到获准的收件箱。
+5. 主坐席打开[亚马逊多店](http://127.0.0.1:18185/platform/amazon) → Casey → 核对订单 → 交接记忆 → 继续查证。勾选一个待办后刷新，再进入可查看保存的状态。
 
 ~~~bash
 # 检查本机服务和两店示例，不发送消息
@@ -153,7 +183,15 @@ python3 -B deploy/chatwoot/lab.py stop
 - [部署指南](deploy/chatwoot/README.md) · [接入现有服务](deploy/chatwoot/bindings.example.json) · [访客服务协议](deploy/chatwoot/PORTAL.md)
 - [验收记录](docs/isle/verification.md) · [工程检查脚本](deploy/chatwoot/check.sh) · [设计决策](deploy/chatwoot/ITERATION-2.md) · [贡献指南](CONTRIBUTING.md)
 
-本次验证使用两个测试收件箱与五篇示例文档。测试覆盖真实网页收发、访客隔离、跨店拒绝和重复提交。未将网页渠道描述为电商平台原生接入；外部商户、订单退款、聊天生成模型和生产容量需要单独配置及验证。
+本次验证使用两个网站收件箱、两个模拟邮件收件箱与五篇示例文档。测试覆盖真实网页收发、访客隔离、跨店拒绝和重复提交。未将网页渠道描述为电商平台原生接入；外部商户、订单退款、聊天生成模型和生产容量需要单独配置及验证。
+
+## Amazon 邮件与 SP-API 的边界
+
+澄屿可以将多个 Amazon 站点的已验证客服邮件接入独立收件箱，按卖家账号、站点、邮箱和工作空间隔离。客服在同一工作台里查看待办、核对本店知识和订单摘要、生成可复制草稿。
+
+Amazon Messaging API v1 主要返回订单可用的消息动作，不是通用买家收件箱读取接口。因此本项目默认采用“邮件收件 + 订单只读核对 + 人工发送”：邮件由 Chatwoot Email 收件箱接收；Orders API 只显示站点、订单尾号、履约状态、数量和 ASIN；最终回复由 Seller Central 或已授权邮箱发出。不会把 Amazon API 误包装成“站内信直接发送”。
+
+[中文接入指南](README-Amazon.zh-CN.md) · [亚马逊多店设计](docs/isle/SDD-2.1.md) · [双图记忆设计](docs/isle/SDD-2.2-dual-graph-memory.md) · [Amazon English guide](README-Amazon.md)
 
 ## 上游与许可
 

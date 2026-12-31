@@ -635,6 +635,7 @@ export default {
     }
   },
   menu: {
+    amazonDesk: '아마존 스토어',
     supportInbox: '고객 지원',
     sessionInProgress: '대화 진행 중',
     sessionUnread: '새 답변',

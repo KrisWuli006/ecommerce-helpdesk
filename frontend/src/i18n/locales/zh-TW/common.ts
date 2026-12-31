@@ -635,6 +635,7 @@ export default {
     }
   },
   menu: {
+    amazonDesk: '亞馬遜多店',
     supportInbox: '客服對話',
     sessionInProgress: '會話進行中',
     sessionUnread: '有新回覆',

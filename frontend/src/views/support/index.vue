@@ -1,17 +1,20 @@
 <script setup lang="ts">
+import './support.css'
 import { computed, ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useCommandPaletteStore } from '@/stores/commandPalette'
 import { useUIStore } from '@/stores/ui'
 import { useInbox } from './useInbox'
 import { formatTime, avatarColor, insertText } from './state'
 import KnowledgePanel from './KnowledgePanel.vue'
+import AmazonOrderCard from './AmazonOrderCard.vue'
+import CaseMemory from './CaseMemory.vue'
+import type { MemoryItem, Recall, Handoff } from '@/api/support'
 import InboxRail from './InboxRail.vue'
 import ThreadMessage from './ThreadMessage.vue'
 import PanelResizeHandle from '@/components/PanelResizeHandle.vue'
 import QuickReplies from './QuickReplies.vue'
 import { deskKey, isWaiting, waitingLabel } from './inboxTools'
 import { confirmDeskAction } from './deskDialog'
-import './support.css'
 
 const desk = useInbox()
 const {
@@ -33,9 +36,47 @@ const {
   stale,
   hasUnknown,
   key,
+  editable,
+  memoryHint,
+  canCopy,
   sendable,
   draft,
 } = desk
+const handoff = ref<InstanceType<typeof CaseMemory>>()
+function syncHint(m: Handoff) {
+  const pending = m.tasks.filter((x) => x.state !== 'done').length
+  memoryHint.value =
+    pending || m.topic || m.evidence.length || m.order
+      ? { topic: m.topic, pending, sources: m.evidence.length, has_check: !!m.order }
+      : undefined
+}
+async function resumeKnowledge(data: Recall) {
+  const origin = key.value
+  panel.value = 'source'
+  await nextTick()
+  if (origin === key.value) tools.value?.resume(data)
+}
+async function reopenSource(item: MemoryItem) {
+  const origin = key.value
+  panel.value = 'source'
+  await nextTick()
+  if (origin === key.value) void tools.value?.reopen(item)
+}
+async function copyDraft() {
+  if (!binding.value?.amazon || !canCopy.value) return
+  const origin = key.value
+  const revision = current.value?.revision
+  try {
+    await navigator.clipboard.writeText(draft.value.trim())
+    if (origin === key.value && current.value?.revision === revision)
+      notice(t('已复制草稿，尚未发给买家。', 'Draft copied. Nothing sent to the buyer.'))
+  } catch {
+    if (origin === key.value) {
+      input.value?.select()
+      notice(t('未获剪贴板权限，请手动复制已选文字。', 'Clipboard unavailable. Copy the selection manually.'))
+    }
+  }
+}
 const rail = ref<InstanceType<typeof InboxRail> | null>(null)
 const shortcuts = ref(false)
 const shortcutsList = computed(() => [
@@ -74,17 +115,23 @@ function requestAction(kind: 'claim' | 'status') {
       : resolve
         ? t('将会话标为已解决？', 'Resolve this conversation?')
         : t('重新打开会话？', 'Reopen this conversation?'),
-    detail: claim
-      ? t(
-          '接手后，会话将移到「我的」，由你负责回复。',
-          'Move this conversation to Mine and assign it to you.',
-        )
-      : resolve
+    detail:
+      binding.value?.amazon && !claim
         ? t(
-            '会话将移到「已解决」。未发草稿不会发送，重开后可继续处理。',
-            'Move to Resolved without sending a draft. You can reopen it later.',
+            '仅改变内部处理状态，不会向亚马逊或买家发送回复。',
+            'This only updates your internal queue. No reply goes to Amazon or the buyer.',
           )
-        : t('会话将回到「处理中」，可继续回复。', 'Move back to Open so you can continue replying.'),
+        : claim
+          ? t(
+              '接手后，会话将移到「我的」，由你负责回复。',
+              'Move this conversation to Mine and assign it to you.',
+            )
+          : resolve
+            ? t(
+                '会话将移到「已解决」。未发草稿不会发送，重开后可继续处理。',
+                'Move to Resolved without sending a draft. You can reopen it later.',
+              )
+            : t('会话将回到「处理中」，可继续回复。', 'Move back to Open so you can continue replying.'),
     label: claim ? t('接手', 'Claim') : resolve ? t('标为已解决', 'Resolve') : t('重新打开', 'Reopen'),
   }
 }
@@ -128,8 +175,8 @@ const quickQueries = computed(() => {
   const q = recent.value
   const topics = [
     [/尺码|衣长|码数|胸围|防风|size/i, t('尺码与版型', 'Size guide')],
-    [/运费|邮费|寄回|freight/i, t('退换运费', 'Return shipping')],
-    [/换货|退货|试穿|退换|return/i, t('换货条件', 'Exchange rules')],
+    [/运费|邮费|寄回|freight|return shipping|postage/i, t('退换运费', 'Return shipping')],
+    [/换货|退货|试穿|退换|return|exchange/i, t('换货条件', 'Exchange rules')],
     [/物流|配送|时效|包裹|shipping/i, t('物流配送', 'Shipping')],
     [/发票|开票|invoice/i, t('开票流程', 'Invoices')],
     [/台灯|灯罩|包装|lamp/i, t('灯具包装', 'Packaging')],
@@ -159,6 +206,8 @@ const readonly = computed(() => {
     return t('会话已解决，重新打开后才能回复。', 'Resolved conversation.')
   if (current.value.unassigned) return t('尚未分配，接手后才能回复。', 'Unassigned. Claim to reply.')
   if (!current.value.mine) return t('由其他客服负责，当前仅可查看。', 'Another agent owns this conversation.')
+  if (binding.value?.amazon)
+    return t('当前坐席仅可查看，请由有权限的负责人核对。', 'An authorized owner must review this email.')
   if (!binding.value?.reply) return t('当前收件箱仅供查看，未启用回复。', 'Read-only inbox.')
   return t('该渠道当前不允许回复。', 'Replies unavailable for this channel.')
 })
@@ -199,7 +248,7 @@ function remember() {
   end.value = input.value?.selectionEnd ?? draft.value.length
 }
 function insert(part: string) {
-  if (!current.value?.can_reply || !canAct.value) return
+  if (!editable.value || !canAct.value) return
   const value = insertText(draft.value, start.value, end.value, part)
   if (!value) {
     notice(t('超出 2000 字，请缩短摘录', 'Shorten the excerpt to fit.'))
@@ -237,7 +286,7 @@ function recheckConversation() {
   void desk.reload()
 }
 function openPhrases() {
-  if (!current.value?.can_reply || !canAct.value) return
+  if (!editable.value || !canAct.value) return
   snippetMenu.value = !snippetMenu.value
 }
 function inputKey(e: KeyboardEvent) {
@@ -310,13 +359,13 @@ async function confirm(yes: boolean) {
 const panelWidth = ref(356)
 const maxPanelWidth = ref(450)
 let initialWidth = 0
-function resizePanel(delta:number) {
-  panelWidth.value = Math.min(maxPanelWidth.value,Math.max(312, Math.round(initialWidth - delta)))
+function resizePanel(delta: number) {
+  panelWidth.value = Math.min(maxPanelWidth.value, Math.max(312, Math.round(initialWidth - delta)))
 }
 function checkWidth() {
   const width = stage.value?.clientWidth || window.innerWidth
   const railWidth = stage.value?.querySelector('.wk-inboxes')?.clientWidth || 294
-  maxPanelWidth.value = Math.max(312,Math.min(560,width-railWidth-426))
+  maxPanelWidth.value = Math.max(312, Math.min(560, width - railWidth - 426))
   single.value = width < 742
   floating.value = width < 1020
   if (window.innerWidth >= 1010) navOpen.value = false
@@ -423,6 +472,14 @@ onBeforeUnmount(() => {
               }}{{ waitingLabel(current.waiting_since, now, t('zh', 'en') === 'zh') }}</span
             >
             <button
+              class="wk-btn wk-memory-button"
+              :aria-label="t('交接记忆', 'Case memory')"
+              :title="t('交接记忆', 'Case memory')"
+              @click="handoff?.show()"
+            >
+              <t-icon name="tree-square-dot" /><span>{{ t('交接记忆', 'Memory') }}</span>
+            </button>
+            <button
               v-if="binding?.knowledge"
               class="wk-btn accent"
               :aria-label="t('查知识库', 'Knowledge')"
@@ -477,6 +534,31 @@ onBeforeUnmount(() => {
         </template>
       </div>
       <template v-else>
+        <CaseMemory
+          v-if="binding"
+          ref="handoff"
+          :key="key"
+          :box="binding"
+          :chat="current"
+          :can-act="canAct"
+          @sync="syncHint"
+          @refresh="desk.reload()"
+          @resume="resumeKnowledge"
+          @source="reopenSource"
+          @lookup="prepareQuery('')"
+          @notice="notice"
+        />
+        <AmazonOrderCard
+          v-if="binding?.amazon"
+          :key="'order:' + key"
+          :store="binding.amazon"
+          :binding="binding.id"
+          :conversation="current.id"
+          :revision="current.revision"
+          :enabled="canAct"
+          :can-review="!!current.can_draft"
+          @refresh="desk.reload()"
+        />
         <div class="wk-timeline" ref="timeline" role="log" @scroll.passive="scrollState" :key="key">
           <button class="wk-load" v-if="hasEarlier" :disabled="earlier" @click="history">
             {{ earlier ? t('加载中', 'Loading') : t('查看更早消息', 'Load earlier messages') }}
@@ -484,10 +566,26 @@ onBeforeUnmount(() => {
           <div class="wk-privacy">
             <span>{{ t('会话', 'Conversation') }} #{{ current.id }}</span
             ><i></i><t-icon name="lock-on" size="14px" />{{ t('仅公开消息', 'Public messages only') }}
+            <button v-if="memoryHint" class="wk-memory-hint" @click="handoff?.show()">
+              <t-icon name="tree-round-dot" />{{ t('继续上次处理', 'Resume handoff') }}
+              <template v-if="memoryHint.pending">
+                · {{ memoryHint.pending }} {{ t('项待办', 'pending') }}</template
+              >
+              <template v-else-if="memoryHint.sources">
+                · {{ memoryHint.sources }} {{ t('条依据', 'sources') }}</template
+              >
+            </button>
           </div>
-          <ThreadMessage v-for="m in messages" :key="m.id"
-            :message="m" :customer="who(current.customer)" :knowledge="!!binding?.knowledge"
-            :show-id="pending?.state === 'unknown'" @prepare="prepareQuery" @notice="notice" />
+          <ThreadMessage
+            v-for="m in messages"
+            :key="m.id"
+            :message="m"
+            :customer="who(current.customer)"
+            :knowledge="!!binding?.knowledge"
+            :show-id="pending?.state === 'unknown'"
+            @prepare="prepareQuery"
+            @notice="notice"
+          />
           <div v-if="messages.length === 0" class="wk-nothing">
             {{ t('暂无公开文字消息', 'No public text messages') }}
           </div>
@@ -496,10 +594,7 @@ onBeforeUnmount(() => {
           <t-icon name="arrow-down" />{{ t('最新消息', 'Newest') }}
         </button>
         <div class="wk-composer">
-          <div
-            class="wk-evidence"
-            v-if="binding?.knowledge && quickQueries.length && !panel && current.can_reply"
-          >
+          <div class="wk-evidence" v-if="binding?.knowledge && quickQueries.length && !panel && editable">
             <t-icon name="book-open" size="15px" /><span>{{ t('本店知识', 'Knowledge') }}</span>
             <button v-for="q in quickQueries" :key="q" @click="quickSearch(q)">{{ q }}</button>
           </div>
@@ -540,11 +635,11 @@ onBeforeUnmount(() => {
               </button>
             </div>
           </div>
-          <div v-if="stale && current.can_reply" class="wk-alert">
+          <div v-if="stale && editable" class="wk-alert">
             {{ t('会话已更新，请核对草稿。', 'New activity. Review the draft.') }}
             <button class="wk-link" @click="desk.reviewDraft">{{ t('已核对', 'Reviewed') }}</button>
           </div>
-          <section v-if="current.can_reply" class="wk-editor">
+          <section v-if="editable" class="wk-editor">
             <div class="wk-row">
               <div class="wk-snippets">
                 <button class="wk-tool" :disabled="!canAct" :aria-expanded="snippetMenu" @click="openPhrases">
@@ -594,10 +689,14 @@ onBeforeUnmount(() => {
             ></textarea>
             <div class="wk-row wk-editor-end">
               <small class="wk-cut"
-                >{{ t('发送至 ', 'To ') }}{{ binding?.name }} · {{ who(current.customer) }}</small
+                >{{ binding?.amazon ? t('仅草稿 · ', 'Draft only · ') : t('发送至 ', 'To ')
+                }}{{ binding?.name }} · {{ who(current.customer) }}</small
               >
               <small class="push" :class="{ failed: chars > 2000 }">{{ chars }} / 2000</small>
-              <button class="wk-btn solid" :disabled="!sendable" @click="send">
+              <button v-if="binding?.amazon" class="wk-btn solid" :disabled="!canCopy" @click="copyDraft">
+                <t-icon name="copy" />{{ t('复制草稿', 'Copy draft') }}
+              </button>
+              <button v-else class="wk-btn solid" :disabled="!sendable" @click="send">
                 <t-icon name="send" />{{ busy ? t('处理中', 'Working') : t('发送给客户', 'Send reply') }}
               </button>
             </div>
@@ -607,10 +706,21 @@ onBeforeUnmount(() => {
       </template>
     </section>
     <button v-if="panel && floating" class="wk-shade" aria-label="Close" @click="panel = ''"></button>
-    <aside v-if="panel && current && binding" class="wk-side" :style="floating ? {} : {width: Math.min(panelWidth,maxPanelWidth)+'px'}">
-      <PanelResizeHandle v-if="!floating" edge="left" :label="t('调整资料栏宽度','Resize details panel')"
-        :value="Math.min(panelWidth,maxPanelWidth)" :min="312" :max="maxPanelWidth"
-        @start="initialWidth = Math.min(panelWidth,maxPanelWidth)" @resize="resizePanel" />
+    <aside
+      v-if="panel && current && binding"
+      class="wk-side"
+      :style="floating ? {} : { width: Math.min(panelWidth, maxPanelWidth) + 'px' }"
+    >
+      <PanelResizeHandle
+        v-if="!floating"
+        edge="left"
+        :label="t('调整资料栏宽度', 'Resize details panel')"
+        :value="Math.min(panelWidth, maxPanelWidth)"
+        :min="312"
+        :max="maxPanelWidth"
+        @start="initialWidth = Math.min(panelWidth, maxPanelWidth)"
+        @resize="resizePanel"
+      />
       <KnowledgePanel
         v-if="panel === 'source'"
         :key="key"
@@ -619,9 +729,10 @@ onBeforeUnmount(() => {
         :conversation="current.id"
         :revision="current.revision"
         :incoming="recent"
-        :insertable="current.can_reply && canAct"
+        :insertable="editable && canAct"
         @close="panel = ''"
         @insert="insert"
+        @pin="handoff?.show($event)"
         @revoked="desk.reload()"
       />
       <section class="wk-info" v-else>
@@ -691,8 +802,8 @@ onBeforeUnmount(() => {
         <p>
           {{
             t(
-              '回复框内 Enter 只换行，点击发送才会发给客户。',
-              'Enter adds a line break in your reply. Use the Send button to send.',
+              'Enter 只换行。普通会话需点击发送，亚马逊会话仅支持复制草稿。',
+              'Enter inserts a line break. Amazon threads only allow copying a draft.',
             )
           }}
         </p>

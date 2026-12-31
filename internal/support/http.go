@@ -12,12 +12,14 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/Tencent/WeKnora/internal/amazon"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
 
 type Article struct {
+	Version    string `json:"version,omitempty"`
 	ChunkID    string `json:"chunk_id"`
 	DocumentID string `json:"document_id"`
 	KBID       string `json:"knowledge_base_id"`
@@ -33,6 +35,7 @@ type Knowledge interface {
 }
 type Authenticator func(context.Context) (Actor, bool)
 type API struct {
+	orders       *amazon.Client
 	path         string
 	db           *gorm.DB
 	client       *client
@@ -41,15 +44,17 @@ type API struct {
 }
 
 func New(path string, db *gorm.DB, authenticate Authenticator, k Knowledge) *API {
-	return &API{path: path, db: db, client: newClient(), knowledge: k, authenticate: authenticate}
+	return &API{path: path, db: db, client: newClient(), knowledge: k, authenticate: authenticate, orders: amazon.New()}
 }
 
 type publicBinding struct {
-	ID        string `json:"id"`
-	Name      string `json:"name"`
-	Reply     bool   `json:"reply"`
-	Manage    bool   `json:"manage"`
-	Knowledge bool   `json:"knowledge"`
+	Amazon    *amazon.View `json:"amazon,omitempty"`
+	Review    bool         `json:"amazon_review,omitempty"`
+	ID        string       `json:"id"`
+	Name      string       `json:"name"`
+	Reply     bool         `json:"reply"`
+	Manage    bool         `json:"manage"`
+	Knowledge bool         `json:"knowledge"`
 }
 
 func reject(c *gin.Context, err error) {
@@ -96,6 +101,10 @@ func (a *API) Register(v1 *gin.RouterGroup, viewer, contributor gin.HandlerFunc)
 	chat.GET("/messages", a.scoped(a.history, false))
 	chat.GET("/preview", a.scoped(a.preview, false))
 	chat.POST("/search", a.scoped(a.search, false))
+	chat.GET("/memory", a.scoped(a.caseMemory, false))
+	chat.POST("/memory/recall", a.scoped(a.recall, false))
+	chat.POST("/memory", contributor, a.scoped(a.updateMemory, true))
+	chat.POST("/amazon/order", contributor, a.scoped(a.amazonOrder, true))
 	chat.GET("/snippets", a.scoped(a.snippets, false))
 	chat.GET("/sources/:chunk", a.scoped(a.source, false))
 	for endpoint, kind := range map[string]string{"replies": "reply", "claim": "claim", "status": "status"} {
@@ -129,7 +138,7 @@ func (a *API) bindings(c *gin.Context) {
 	}
 	result := []publicBinding{}
 	for _, g := range grants {
-		result = append(result, publicBinding{g.ID, g.Name, g.Reply, g.Manage, len(g.KnowledgeBases) > 0})
+		result = append(result, publicBinding{ID: g.ID, Name: g.Name, Reply: g.Reply, Manage: g.Manage, Knowledge: len(g.KnowledgeBases) > 0, Amazon: g.Amazon.View(), Review: g.AmazonReview})
 	}
 	respond(c, result)
 }
@@ -238,6 +247,13 @@ func (a *API) history(c *gin.Context, s *session, id int64) error {
 			return err
 		}
 	}
+	// Only full pages contain the current public message tail.
+	if before == 0 && after == 0 && a.db != nil {
+		rows, _, err := s.anchors(a.db.WithContext(ctx), id)
+		if err == nil {
+			r.Memory = hintFor(rows, r, s.grant.AmazonReview)
+		}
+	}
 	respond(c, r)
 	return nil
 }
@@ -324,6 +340,7 @@ func (a *API) review(c *gin.Context, s *session, id int64) error {
 }
 
 var privateTerms = []*regexp.Regexp{
+	regexp.MustCompile(`[0-9]{3}-[0-9]{7}-[0-9]{7}`),
 	regexp.MustCompile(`(?i)[\w.%+\-]+@[\w.\-]+\.[a-z]{2,}`),
 	regexp.MustCompile(`(?i)(?:订单号?|单号|运单|tracking|order)[：:#\s-]*[a-z0-9-]{4,}`),
 	regexp.MustCompile(`(?:\+?86[ -]?)?1[3-9](?:[ -]?[0-9]){9}|[0-9]{7,}`),
@@ -384,6 +401,8 @@ func (a *API) source(c *gin.Context, s *session, id int64) error {
 	if err != nil || ref == nil {
 		return denied
 	}
-	respond(c, ref)
+	record := *ref
+	record.Version = articleDigest(ref)
+	respond(c, record)
 	return nil
 }

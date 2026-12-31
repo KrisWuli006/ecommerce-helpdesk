@@ -123,6 +123,12 @@ const router = createRouter({
           meta: { requiresInit: true, requiresAuth: true }
         },
         {
+          path: "amazon",
+          name: "amazonDesk",
+          component: () => import("../views/support/AmazonQueue.vue"),
+          meta: { requiresInit: true, requiresAuth: true }
+        },
+        {
           path: "support/:binding?/:conversation?",
           name: "supportInbox",
           component: () => import("../views/support/index.vue"),
@@ -428,7 +434,8 @@ router.beforeResolve((to, from) => {
 router.afterEach((to) => {
   if (typeof document !== 'undefined' && !to.path.startsWith('/embed/')) {
     const locale = i18n.global.locale.value
-    const label = to.name === 'supportInbox' ? i18n.global.t('menu.supportInbox')
+    const label = to.name === 'amazonDesk' ? i18n.global.t('menu.amazonDesk')
+      : to.name === 'supportInbox' ? i18n.global.t('menu.supportInbox')
       : to.name === 'login' ? i18n.global.t('auth.login')
       : to.name === 'knowledgeBaseList' ? i18n.global.t('menu.knowledgeBase')
       : locale.startsWith('zh') ? '工作台' : 'Workspace'

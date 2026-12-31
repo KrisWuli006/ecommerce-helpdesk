@@ -10,7 +10,7 @@ python3 -B scripts/isle/build_pages.py
 
 展示页预览：`python3 -B scripts/isle/build_pages.py --out /tmp/isle-preview`，再用 `python3 -m http.server 8081 --bind 127.0.0.1 --directory /tmp/isle-preview`。输出目录必须为空。
 
-不要提交令牌、运行配置、客户消息、账号密码、原始日志、数据库和证书。截图只用虚构示例。以下是上游工作空间的开发参考；本项目的合并目标为 `KrisWuli006/isle-desk`。
+不要提交令牌、运行配置、客户消息、账号密码、原始日志、数据库和证书。截图只用虚构示例。以下是上游工作空间的开发参考；本项目的合并目标为 `KrisWuli006/ecommerce-helpdesk`。
 
 ---
 

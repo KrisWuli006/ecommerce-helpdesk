@@ -79,3 +79,6 @@ miniprogram/project.private.config.json
 *.token
 *.db-wal
 *.db-shm
+
+# Per-seller SP-API grants must stay in the private configuration volume.
+*.amazon.json

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, ref, onBeforeUnmount, watch, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { supportAPI as api, type Article } from '@/api/support'
+import { supportAPI as api, type Article, type Recall, type MemoryItem } from '@/api/support'
 import { mask } from './state'
 import { highlightText } from '@/components/GlobalCommandPalette/useHighlight'
 
@@ -13,11 +13,12 @@ const props = defineProps<{
   insertable: boolean
   revision: string
 }>()
-const emit = defineEmits<{ close: []; insert: [value: string]; revoked: [] }>()
+const emit = defineEmits<{ close: []; insert: [value: string]; pin: [value: Article]; revoked: [] }>()
 const { locale } = useI18n()
 const t = (c: string, en: string) => (locale.value.startsWith('zh') ? c : en)
 const input = ref<HTMLInputElement>()
-const submittedQuery=ref('')
+const submittedQuery = ref('')
+const restored = ref<Recall>()
 const query = ref(''),
   looking = ref(false),
   searched = ref(false),
@@ -43,6 +44,7 @@ const target = computed(() =>
 function reset() {
   control?.abort()
   results.value = []
+  restored.value = undefined
   submittedQuery.value = ''
   searched.value = false
   source.value = null
@@ -110,6 +112,14 @@ async function open(ref: Article, mode: 'show' | 'preview' | 'pick' | 'insert') 
     if (ctrl.signal.aborted) return
     if (src.knowledge_base_id !== ref.knowledge_base_id || src.document_id !== ref.document_id)
       throw { status: 404 }
+    if (ref.version && src.version !== ref.version) {
+      reset()
+      warning.value = t(
+        '原文版本已变更，已排除旧依据。请重新查证。',
+        'Source changed. Old evidence excluded. Search again.',
+      )
+      return
+    }
     if (mode === 'show' || mode === 'preview') {
       source.value = src
       original.value = mode === 'preview'
@@ -161,12 +171,43 @@ function lookup(term: string) {
   query.value = term
   void search()
 }
-function prepare(text:string) {
+function prepare(text: string) {
   reset()
-  query.value=mask(text)
-  nextTick(()=>{input.value?.focus();input.value?.select()})
+  query.value = mask(text)
+  nextTick(() => {
+    input.value?.focus()
+    input.value?.select()
+  })
 }
-defineExpose({ back, lookup, prepare })
+function resume(data: Recall) {
+  reset()
+  query.value = data.query
+  submittedQuery.value = data.query
+  searched.value = true
+  restored.value = data
+  results.value = [...data.pinned, ...data.matches]
+}
+async function reopen(item: MemoryItem) {
+  if (!item.chunk_id || !item.source_version || item.state !== 'current') return
+  reset()
+  query.value = ''
+  const ctrl = (control = new AbortController())
+  looking.value = true
+  try {
+    const fresh = await api.source(props.binding, props.conversation, item.chunk_id, ctrl.signal)
+    if (ctrl.signal.aborted) return
+    if (fresh.version !== item.source_version || fresh.chunk_id !== item.chunk_id) {
+      warning.value = t('原文版本已变更，请重新检索。', 'Source changed. Search again.')
+      return
+    }
+    source.value = fresh
+  } catch (e) {
+    if (!ctrl.signal.aborted) handleError(e)
+  } finally {
+    if (control === ctrl) looking.value = false
+  }
+}
+defineExpose({ back, lookup, prepare, resume, reopen })
 </script>
 <template>
   <section class="wk-knowledge">
@@ -237,6 +278,14 @@ defineExpose({ back, lookup, prepare })
           {{ t('插入摘录', 'Use excerpt') }}
         </button>
       </div>
+      <button
+        v-if="source.version && insertable"
+        class="wk-btn wk-pin"
+        :disabled="looking"
+        @click="emit('pin', source)"
+      >
+        <t-icon name="tree-square-dot" />{{ t('记到交接', 'Pin for handoff') }}
+      </button>
     </div>
     <template v-else>
       <div class="wk-query">
@@ -267,6 +316,22 @@ defineExpose({ back, lookup, prepare })
         </p>
       </div>
       <div class="wk-content" :aria-busy="looking">
+        <div v-if="restored" role="status" class="wk-recall">
+          <strong>{{ t('已恢复交接', 'Handoff restored') }}</strong> · {{ restored.pinned.length }}
+          {{ t('条原文已复核', 'sources revalidated') }} · {{ restored.matches.length }}
+          {{ t('条新结果', 'new matches') }}
+          <div v-if="restored.skipped">
+            {{ t('失效或变更的旧依据已排除：', 'Expired or changed pins excluded: ') }}{{ restored.skipped }}
+          </div>
+          <div v-if="restored.partial">
+            {{
+              t(
+                '检索服务暂不可用，只展示已复核原文。',
+                'Search unavailable. Only revalidated sources are shown.',
+              )
+            }}
+          </div>
+        </div>
         <div v-if="looking" class="wk-nothing">
           <t-loading size="small" />{{ t('正在查找依据…', 'Searching…') }}
         </div>
@@ -277,12 +342,19 @@ defineExpose({ back, lookup, prepare })
               : t('输入关键词，或选用上面的客户问题。', 'Enter a query or use the last question.')
           }}
         </div>
-        <div v-if="results.length && !looking" class="wk-results-count" role="status">{{ t('检索结果','Results') }} · {{ results.length }}</div>
+        <div v-if="results.length && !looking" class="wk-results-count" role="status">
+          {{ t('检索结果', 'Results') }} · {{ results.length }}
+        </div>
         <article class="wk-hit" v-for="hit in results" :key="hit.chunk_id">
-          <strong v-html="highlightText(hit.title,submittedQuery)"></strong
+          <small v-if="restored">{{
+            restored.pinned.some((p) => p.chunk_id === hit.chunk_id)
+              ? t('上次依据 · 已复核', 'Revalidated pin')
+              : t('本次检索 · 待确认', 'New search · review')
+          }}</small>
+          <strong v-html="highlightText(hit.title, submittedQuery)"></strong
           ><small>{{ hit.knowledge_base }}</small>
           <p>
-            <span v-html="highlightText(hit.content.replace(/\s+/g,' '),submittedQuery)"></span>
+            <span v-html="highlightText(hit.content.replace(/\s+/g, ' '), submittedQuery)"></span>
           </p>
           <div class="wk-row">
             <button class="wk-link" @click="open(hit, 'show')">

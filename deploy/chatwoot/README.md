@@ -1,4 +1,6 @@
-# 澄屿 · 服务工作台 2.0
+# 澄屿 · 电商客服工作台 2.2
+
+[多店邮箱与只读订单](../../README-Amazon.zh-CN.md) · [双图交接与续查](../../docs/isle/SDD-2.2-dual-graph-memory.md) · [双店绑定示例](bindings.amazon.example.json)
 
 [本轮 SDD 与 GitHub 来源](./ITERATION-2.md) · [本轮实测](./ACCEPTANCE-2.md) · [独立访客服务](./PORTAL.md) · [分店配置](./bindings.example.json)
 
@@ -6,7 +8,7 @@
 
 ## 本机启动与验证
 
-[在线示例](https://kriswuli006.github.io/isle-desk/) 使用虚构内容；运行以下命令才会启动真实网站渠道。登录信息只在本机交互终端显示。
+[在线示例](https://kriswuli006.github.io/ecommerce-helpdesk/) 使用虚构内容；运行以下命令才会启动真实网站渠道。登录信息只在本机交互终端显示。
 
 **从源码包或本地分支首次安装**：在含 `go.mod` 的项目根目录执行下列命令。使用 macOS 或 Linux，先准备 Python 3.11+、uv、curl、Node.js 22.16+、Go 1.26+、C 编译器、Docker Compose v2，并启动 Docker。首次下载 Go/npm 依赖、CE 镜像和约 24 MB 的向量模型需要联网。不要把验收实例映射到公网。
 
@@ -22,17 +24,18 @@ python3 -B deploy/chatwoot/lab.py stop
 ~~~
 
 - [主应用](http://127.0.0.1:18185/platform/support) 使用本机随机生成的主坐席登录。若跳到知识库，点击左侧「客服会话」。只读账号首次登录后需切到主坐席的空间，不能操作接手、解决和回复。
+- [亚马逊多店](http://127.0.0.1:18185/platform/amazon) 只向已授权坐席展示。样例为美国站与英国站各两条合成邮件，使用真实 Email 收件箱和本机订单样例，不连接外部邮箱。进入 Casey → 核对订单 → 交接记忆，切换处理图与资产图；从「继续查证」回到本店检索。网站会话也可使用交接记忆。
 - [访客测试页](http://127.0.0.1:18187/) 是本站自有界面，通过独立 Go 进程调用 CE 的访客接口，不载入旧 SDK。在此提交虚构咨询，客服端选青岚店 → 未分配 → 接手 → 查知识库 → 填入最近来信 → 检索 → 查看原文 → 插入摘录 → 编辑 → 发送给客户。切回访客端查看实际回执。
 - 默认端口：18185 WeKnora；18385 Chatwoot CE；18187 访客站；18735 本地 BGE 服务。PG/Redis 不映射主机端口。脚本仅在专用 Compose 项目 `weknora-chatwoot-lab` 上操作。请勿在同一 Docker context 并行启动两套同名验收环境。
 - 默认数据目录为仓库同级的 `isle-desk-data/`，可设 `WK_SUPPORT_HOME` 指向仓库外的私有目录。初始化、启动、查看账号和停止必须使用同一目录。已有同名 Docker 卷时先确认它们对应原来的配置。不要分发数据目录。
-- 验收环境使用本地 SQLite / FTS5、内存队列、真实 [BGE-small-zh v1.5 ONNX](https://huggingface.co/Xenova/bge-small-zh-v1.5) 和手工创建的产品说明。只实现测试所需的 Ollama 嵌入协议，不是通用 Ollama 或聊天模型；未配置 LLM、文档解析服务、邮件及外部渠道。普通 WeKnora 功能仍按上游部署文档另行配置。不要以演示政策回答真实顾客。
+- 验收环境使用本地 SQLite / FTS5、内存队列、真实 [BGE-small-zh v1.5 ONNX](https://huggingface.co/Xenova/bge-small-zh-v1.5) 和手工创建的产品说明。只实现测试所需的 Ollama 嵌入协议，不是通用 Ollama 或聊天模型；未配置聊天生成模型、文档解析服务、实盘邮件或商家渠道。普通 WeKnora 功能仍按上游部署文档另行配置。不要以演示政策回答真实顾客。
 
 ## 界面与常用操作
 
 - 调整 `frontend/product/identity.json` 的中文名、英文名、版本，替换同目录 `mark.svg` 与 `coast.svg`，重建前端和访客二进制即可更改产品身份。浏览器回退图标为 `frontend/public/favicon.ico`；导航系统色在 `frontend/src/assets/theme/isle.css`。许可全文在用户菜单「关于产品」及访客页面底部。管理员页面仍使用真实服务商、协议和配置名称。
 - 客服页 `J` / `K` 切换会话，`R` 聚焦回复，`B` 打开知识侧栏，`?` 查看帮助。正文以外 `/` 搜索队列。回复框行首 `/` 打开常用语，输入关键字、短码或用方向键，Enter 只插入，不自动外发。移动端可点按钮。等待筛选和排序只作用于已加载记录；需要更多请点「加载更多会话」。
 - 查看客户消息时，可选中文字再点「用这句查知识」，核对后手动检索。宽屏能拖动资料栏边界或使用左右方向键调整。知识检索和人工发送无需聊天模型；知识库内的新文件导入、个人问答按实际模型配置启用。全局搜索是当前用户整个工作空间的范围，客服资料栏只查当前店允许的库。
-- 上一版本的台账与上游新增表编号重复，当前迁移 SQLite `63` / PostgreSQL `150` 同时兼容两种既有库。原始密钥不会被覆盖，客服表不会重复创建。本机升级用同一个 `WK_SUPPORT_HOME` 执行 `build` 再 `restart`；仅 `start` 会复用已有构建。安装前先备份旧库，勿将源码压缩包解压到运行中的项目目录上。
+- 上一版本的台账与上游新增表编号重复，当前迁移 SQLite `63` / PostgreSQL `150` 同时兼容两种既有库。2.2 另用 SQLite `64` / PostgreSQL `151` 增加交接锚点与台账作用域。原始密钥不会被覆盖，客服表不会重复创建。本机升级用同一个 `WK_SUPPORT_HOME` 执行 `build` 再 `restart`；仅 `start` 会复用已有构建。安装前先备份旧库，勿将源码压缩包解压到运行中的项目目录上。
 - 本机脚本只为专用测试账号一次性增加四条按店区分的常用语。`verify` 预期样例中每家店至少有一个当前主坐席可回复的会话。请不要将示例账号和测试渠道当作生产配置。
 
 ## 连接已有环境
@@ -55,6 +58,10 @@ python3 -B deploy/chatwoot/lab.py stop
 | GET | /bindings | 列出本人可用店铺和权限标志，不返回令牌 |
 | GET | /bindings/{绑定ID}/conversations | scope=me/unassigned/all，status=open/resolved，page 从 1 开始 |
 | GET | T 或 T/messages | 会话或公开历史；before 与 after 互斥。最新页/增量分别按 Chatwoot 的 20/100 条接口翻页 |
+| GET | T/memory | 返回当前问题、待办、核验过的政策锚点和最近处理状态，不回放聊天正文 |
+| POST | T/memory | revision + version 双版本校验，只允许本人已接手的可回复或可写草稿会话 |
+| POST | T/memory/recall | 按当前问题、待办检索本店知识，分开返回有效旧依据和新结果 |
+| POST | T/amazon/order | 仅 revision；从最近公开入站邮件提取单一候选，核对后保留本地核查时间与指纹 |
 | GET | T/preview | 会话的最近公开摘要和版本，活动/私密备注不下发。客户端只补齐前 8 条中缺失的摘要，同时最多 2 请求，内存缓存最长 60 秒 |
 | GET | T/snippets | 当前可回复会话的常用语，仅返回短码与正文 |
 | POST | T/search | query：1–300 字，先去常见敏感信息，只查本店知识库，至多 5 条。仍需人工检查，不是通用个人信息识别器 |
@@ -81,4 +88,4 @@ npm run check-i18n
 npm run build
 ~~~
 
-测试包括身份与越店隔离、私密内容剔除、消息游标、重复与并发提交、超时人工核对、检索范围和原文复核。`lab.py verify` 是本机只读检查，真实访客收发另走 UI。回退先关闭 reply 和 manage，核对在途操作，将对应绑定设置 `disabled:true`，或清除配置路径并重启。切回旧版前备份新增表及数据库；down 迁移会删除台账，不作为日常停用操作。Chatwoot 仍保留消息和会话，不回放历史请求。
+测试包括身份与越店隔离、私密内容剔除、消息游标、重复与并发提交、超时人工核对、检索范围和原文复核。`lab.py verify` 仅追加本地模拟核对标记，不向渠道发送或修改会话，真实访客收发另走 UI。回退先关闭 reply 和 manage，核对在途操作，将对应绑定设置 `disabled:true`，或清除配置路径并重启。切回旧版前备份新增表及数据库；down 迁移会删除台账，不作为日常停用操作。Chatwoot 仍保留消息和会话，不回放历史请求。

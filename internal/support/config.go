@@ -14,30 +14,34 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/Tencent/WeKnora/internal/amazon"
 )
 
 type Config struct {
 	Bindings []Binding `json:"bindings"`
 }
 type Binding struct {
-	ID             string   `json:"id"`
-	Name           string   `json:"name"`
-	TenantID       uint64   `json:"tenant_id"`
-	BaseURL        string   `json:"base_url"`
-	AccountID      int64    `json:"account_id"`
-	InboxID        int64    `json:"inbox_id"`
-	SnippetCodes   []string `json:"snippet_codes,omitempty"`
-	KnowledgeBases []string `json:"knowledge_base_ids"`
-	Members        []Member `json:"members"`
-	Disabled       bool     `json:"disabled"`
+	Amazon         *amazon.Store `json:"amazon,omitempty"`
+	ID             string        `json:"id"`
+	Name           string        `json:"name"`
+	TenantID       uint64        `json:"tenant_id"`
+	BaseURL        string        `json:"base_url"`
+	AccountID      int64         `json:"account_id"`
+	InboxID        int64         `json:"inbox_id"`
+	SnippetCodes   []string      `json:"snippet_codes,omitempty"`
+	KnowledgeBases []string      `json:"knowledge_base_ids"`
+	Members        []Member      `json:"members"`
+	Disabled       bool          `json:"disabled"`
 }
 type Member struct {
-	UserID    string `json:"user_id"`
-	AgentID   int64  `json:"agent_id"`
-	TokenFile string `json:"token_file,omitempty"`
-	TokenEnv  string `json:"token_env,omitempty"`
-	Reply     bool   `json:"reply"`
-	Manage    bool   `json:"manage"`
+	AmazonReview bool   `json:"amazon_review,omitempty"`
+	UserID       string `json:"user_id"`
+	AgentID      int64  `json:"agent_id"`
+	TokenFile    string `json:"token_file,omitempty"`
+	TokenEnv     string `json:"token_env,omitempty"`
+	Reply        bool   `json:"reply"`
+	Manage       bool   `json:"manage"`
 }
 type Actor struct {
 	Tenant uint64
@@ -78,6 +82,9 @@ func loadConfig(path string) (Config, error) {
 		return Config{}, errInvalid
 	}
 	keys := map[string]bool{}
+	// A single seller can list in several marketplaces, never in two tenants.
+	sellerTenants := map[string]uint64{}
+	credentialOwners := map[string]string{}
 	for i := range config.Bindings {
 		b := &config.Bindings[i]
 		if !slug.MatchString(b.ID) || keys[b.ID] || b.TenantID == 0 || strings.TrimSpace(b.Name) == "" || b.AccountID < 1 || b.InboxID < 1 || len(b.KnowledgeBases) > 32 {
@@ -108,9 +115,34 @@ func loadConfig(path string) (Config, error) {
 			return Config{}, errInvalid
 		}
 		keys[endpoint] = true
+		if a := b.Amazon; a != nil {
+			if a.Validate(b.BaseURL) != nil {
+				return Config{}, errInvalid
+			}
+			storeID := "amazon:" + a.SellerID + ":" + a.MarketplaceID
+			mailbox := "mail:" + a.Mailbox
+			if keys[storeID] || keys[mailbox] {
+				return Config{}, errInvalid
+			}
+			keys[storeID] = true
+			keys[mailbox] = true
+			if tenant, found := sellerTenants[a.SellerID]; found && tenant != b.TenantID {
+				return Config{}, errInvalid
+			}
+			sellerTenants[a.SellerID] = b.TenantID
+			if file := a.CredentialsFile; file != "" {
+				if owner, found := credentialOwners[file]; found && owner != a.SellerID {
+					return Config{}, errInvalid
+				}
+				credentialOwners[file] = a.SellerID
+			}
+		}
 		agents := map[int64]bool{}
 		users := map[string]bool{}
 		for _, m := range b.Members {
+			if b.Amazon != nil && m.Reply || b.Amazon == nil && m.AmazonReview {
+				return Config{}, errInvalid
+			}
 			if !slug.MatchString(m.UserID) || m.AgentID <= 0 || agents[m.AgentID] || users[m.UserID] {
 				return Config{}, errInvalid
 			}
@@ -149,7 +181,8 @@ func (c Config) grants(a Actor) []Grant {
 		}
 		for _, m := range b.Members {
 			if a.User != "" && m.UserID == a.User {
-				m.Reply = m.Reply && a.Writer
+				m.AmazonReview = b.Amazon != nil && m.AmazonReview && a.Writer
+				m.Reply = b.Amazon == nil && m.Reply && a.Writer
 				m.Manage = m.Manage && a.Writer
 				result = append(result, Grant{Binding: b, Member: m, Actor: a})
 			}

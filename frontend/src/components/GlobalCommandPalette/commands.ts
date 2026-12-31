@@ -47,6 +47,13 @@ export function buildCommands(ctx: CommandContext): CmdkCommand[] {
     run: () => { close(); void router.push('/platform/support') },
   }] : []
   return [
+    ...(useMenuStore().amazonVisible ? [{
+      id:'open-amazon',
+      label:t('menu.amazonDesk'),
+      icon:'shop',
+      keywords:['amazon','亚马逊','多店','跨境','站内信','marketplace','seller central'],
+      run:()=>{close();void router.push('/platform/amazon')},
+    }] : []),
     ...support,
     {
       id: 'open-assistant',

@@ -3,9 +3,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 flags=(-tags sqlite_fts5 -ldflags="-X google.golang.org/protobuf/reflect/protoregistry.conflictPolicy=warn")
-go test -short -count=1 "${flags[@]}" ./internal/support ./internal/portal ./internal/router ./internal/middleware ./internal/container ./cmd/portal ./frontend/product
-go test -race -count=1 -tags sqlite_fts5 ./internal/support ./internal/portal
-go vet -tags sqlite_fts5 ./cmd/portal ./internal/support ./internal/portal
+go test -short -count=1 "${flags[@]}" ./internal/support ./internal/amazon ./internal/portal ./internal/router ./internal/middleware ./internal/container ./cmd/portal ./frontend/product
+go test -race -count=1 -tags sqlite_fts5 ./internal/support ./internal/amazon ./internal/portal
+go vet -tags sqlite_fts5 ./cmd/portal ./internal/support ./internal/amazon ./internal/portal
 node --check internal/portal/site/desk.js
 (
   cd frontend

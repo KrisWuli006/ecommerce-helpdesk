@@ -95,6 +95,9 @@ func setup(t *testing.T) *fixture {
 	up, err := os.ReadFile("../../migrations/sqlite/000063_support_operations.up.sql")
 	require.NoError(t, err)
 	require.NoError(t, db.Exec(string(up)).Error)
+	anchors, err := os.ReadFile("../../migrations/sqlite/000064_support_case_anchors.up.sql")
+	require.NoError(t, err)
+	require.NoError(t, db.Exec(string(anchors)).Error)
 	f.db = db
 	f.api = New(f.config, db, func(context.Context) (Actor, bool) { return f.actor, f.actor.User != "" }, nil)
 	f.router = gin.New()

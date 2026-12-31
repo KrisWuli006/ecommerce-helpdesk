@@ -287,7 +287,11 @@ defineExpose({ move, focus: () => filterInput.value?.focus() })
             : t('已同步', 'Synced') + ' ' + formatTime(lastListOK / 1000)
       }}
       <span class="push">{{
-        binding?.reply ? t('人工接待', 'Agent replies') : t('仅查看', 'Read only')
+        binding?.amazon_review
+          ? t('人工草稿', 'Draft only')
+          : binding?.reply
+            ? t('人工接待', 'Agent replies')
+            : t('仅查看', 'Read only')
       }}</span>
     </div>
   </aside>
