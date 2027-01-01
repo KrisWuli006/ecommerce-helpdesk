@@ -83,6 +83,13 @@ const cases = [
 ]
 const shops = { US: t('青岚户外', 'Trail'), UK: t('栖木家居', 'Lumin') }
 const blank = () => ({ market: 'all', topic: 'all', priority: 'all' })
+const recipes = [
+  ['exchange', t('换货处理', 'Exchange'), t('签收 · 包装 · 运费 · 库存', 'Delivery · packaging · postage · stock')],
+  ['return', t('退货退款', 'Return'), t('签收 · 包装 · 寄回运费', 'Delivery · packaging · return postage')],
+  ['shipping', t('物流跟进', 'Shipping'), t('签收 · 回访', 'Delivery · follow-up')],
+  ['product', t('商品咨询', 'Product'), t('规格 · 售后跟进', 'Specs · follow-up')],
+  ['invoice', t('发票申请', 'Invoice'), t('开票条件 · 回访', 'Eligibility · follow-up')],
+]
 let filters = blank(),
   saved = null,
   selected = 215
@@ -159,6 +166,18 @@ function render() {
   el('total').textContent = t('待办队列', 'Queue') + ' · ' + filtered.length
   el('empty').hidden = !!filtered.length
   el('save').disabled = !describe(filters)
+  el('next').disabled = !filtered.length
+  el('recipes').replaceChildren(
+    ...recipes.map(([key, title, summary]) => {
+      const b = button('', () => {
+        report(t('已预览「' + title + '」方案，只补本条会话待办。', 'Previewed ' + title + '; only this case gets missing checks.'))
+        b.classList.add('selected')
+      })
+      b.dataset.key = key
+      b.append(node('b', title), node('small', summary))
+      return b
+    }),
+  )
   el('saved').hidden = !saved
   if (saved) el('restore').textContent = describe(saved)
   el('records').replaceChildren(
@@ -262,6 +281,14 @@ el('quick').onclick = () => {
   filters = { market: 'all', topic: 'returns', priority: 'urgent' }
   selected = 215
   render()
+}
+el('next').onclick = () => {
+  const first = filtered.find((r) => r.mine) || filtered[0]
+  if (first) {
+    selected = first.id
+    render()
+    report(t('已打开下一条优先会话，先预览处理方案。', 'Opened the next priority case. Preview its playbook first.'))
+  }
 }
 el('save').onclick = () => {
   saved = { ...filters }

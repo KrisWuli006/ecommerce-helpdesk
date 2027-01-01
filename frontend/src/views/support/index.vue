@@ -14,6 +14,7 @@ import ThreadMessage from './ThreadMessage.vue'
 import PanelResizeHandle from '@/components/PanelResizeHandle.vue'
 import QuickReplies from './QuickReplies.vue'
 import CopilotAssist from './CopilotAssist.vue'
+import WorkflowMacros from './WorkflowMacros.vue'
 import { deskKey, isWaiting, waitingLabel } from './inboxTools'
 import { confirmDeskAction } from './deskDialog'
 
@@ -286,6 +287,12 @@ async function openCitedSource(chunkId: string) {
 function draftFromSource(chunkId: string) {
   if (!editable.value || !canAct.value) return
   void copilot.value?.generateFromSource(chunkId)
+}
+async function draftFromWorkflow() {
+  if (!editable.value || !canAct.value) return
+  await desk.reload()
+  await nextTick()
+  if (editable.value && canAct.value) void copilot.value?.run('draft')
 }
 function openPanel(p: 'source' | 'info') {
   snippetMenu.value = false
@@ -669,6 +676,18 @@ onBeforeUnmount(() => {
             {{ t('会话已更新，请核对草稿。', 'New activity. Review the draft.') }}
             <button class="wk-link" @click="desk.reviewDraft">{{ t('已核对', 'Reviewed') }}</button>
           </div>
+          <WorkflowMacros
+            v-if="editable && binding"
+            :binding="binding.id"
+            :conversation="current.id"
+            :revision="current.revision"
+            :editable="editable"
+            :can-act="canAct"
+            :amazon="!!binding.amazon"
+            @draft="draftFromWorkflow"
+            @handoff="handoff?.show()"
+            @notice="notice"
+          />
           <CopilotAssist
             v-if="editable && binding"
             ref="copilot"

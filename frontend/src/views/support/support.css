@@ -1745,3 +1745,67 @@
     transition: none;
   }
 }
+
+/* Commercial-style macro shortcuts. Every item opens a bounded preview first. */
+.wk-workflow-macros {
+  margin-bottom: 10px;
+  padding: 10px 13px;
+  border: 1px solid var(--line);
+  border-radius: var(--isle-radius-card);
+  background: color-mix(in srgb, var(--paper) 92%, var(--tint));
+  box-shadow: var(--isle-card-shadow);
+}
+.wk-workflow-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.wk-workflow-head strong,
+.wk-workflow-head small {
+  display: block;
+}
+.wk-workflow-head strong { font-size: var(--app-text-md); }
+.wk-workflow-head small,
+.wk-workflow-head > span { color: var(--muted); font-size: var(--app-text-xs); }
+.wk-workflow-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.wk-workflow-grid button {
+  position: relative;
+  min-width: 0;
+  text-align: left;
+  padding: 8px 22px 8px 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--app-radius-md);
+  background: var(--paper);
+  color: var(--fg);
+}
+.wk-workflow-grid button:hover:not(:disabled) {
+  border-color: var(--edge);
+  background: var(--tint);
+  color: var(--accent);
+}
+.wk-workflow-grid button > * { display: block; }
+.wk-workflow-grid b { font-size: var(--app-text-sm); }
+.wk-workflow-grid small {
+  margin-top: 2px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--app-text-xs);
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wk-workflow-grid .t-icon { position: absolute; top: 50%; right: 7px; transform: translateY(-50%); }
+.wk-workflow-dialog .qx-checks { margin-top: 11px; }
+@container thread (max-width: 860px) {
+  .wk-workflow-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container thread (max-width: 560px) {
+  .wk-workflow-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wk-workflow-head { align-items: flex-start; flex-direction: column; gap: 3px; }
+}

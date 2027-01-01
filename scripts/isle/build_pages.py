@@ -526,6 +526,7 @@ def main():
         "docs/isle/SDD-2.2-dual-graph-memory.md",
         "docs/isle/SDD-2.3-merchant-consent.md",
         "docs/isle/SDD-2.4-paid-feature-fusion.md",
+        "docs/isle/SDD-2.5-commercial-ops.md",
         "deploy/chatwoot/README.md",
         "deploy/chatwoot/PORTAL.md",
         "deploy/chatwoot/ACCEPTANCE-2.md",

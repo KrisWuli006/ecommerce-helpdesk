@@ -2,7 +2,7 @@
 
 维护者：[kris](https://github.com/KrisWuli006) · [English](README.en.md) · [在线演示](https://kriswuli006.github.io/ecommerce-helpdesk/) · [快速启动](#快速启动) · [能力展示](#能力展示) · [上游与许可](#上游与许可)
 
-[体验客服运营台](https://kriswuli006.github.io/ecommerce-helpdesk/support-operations/) · [商家委托演示](https://kriswuli006.github.io/ecommerce-helpdesk/amazon-seller-authorization/) · [亚马逊多店客服演示](https://kriswuli006.github.io/ecommerce-helpdesk/amazon-seller-support/) · [双图交接演示](https://kriswuli006.github.io/ecommerce-helpdesk/case-memory/) · [邮箱与订单接入指南](README-Amazon.zh-CN.md) · [商家授权与客服委托](README-Seller-Access.zh-CN.md) · [商业客服能力融合](docs/isle/SDD-2.4-paid-feature-fusion.md)
+[体验客服运营台](https://kriswuli006.github.io/ecommerce-helpdesk/support-operations/) · [商家委托演示](https://kriswuli006.github.io/ecommerce-helpdesk/amazon-seller-authorization/) · [亚马逊多店客服演示](https://kriswuli006.github.io/ecommerce-helpdesk/amazon-seller-support/) · [双图交接演示](https://kriswuli006.github.io/ecommerce-helpdesk/case-memory/) · [邮箱与订单接入指南](README-Amazon.zh-CN.md) · [商家授权与客服委托](README-Seller-Access.zh-CN.md) · [商业客服能力融合](docs/isle/SDD-2.4-paid-feature-fusion.md) · [商业运营补强 SDD](docs/isle/SDD-2.5-commercial-ops.md)
 
 澄屿是可自托管的多店铺客服工作台。网站聊天和 Amazon 买家邮件共用收件箱入口，客服使用本店知识库（RAG）查证，在换班后恢复待办和政策依据。网站支持人工发送；Amazon 只生成可编辑草稿，由坐席到对应平台确认后回复。
 
@@ -49,6 +49,10 @@
 ![双语草稿引用当前店铺政策，显示三项交接条件，原有草稿不会被直接覆盖](docs/public/showcase/draft-review.png)
 
 </details>
+
+## 商业运营能力补强
+
+这一版加入工作流方案和“处理下一条”：先预览交接待办，再按内部时限进入最需要处理的会话。它不会自动接手、查单、发信或改订单。商业产品对照、规则模拟器、技能路由、业务时间 SLA 与报表计划见 [SDD 2.5](docs/isle/SDD-2.5-commercial-ops.md)。
 
 ## 亚马逊多店铺管理与客服交接
 

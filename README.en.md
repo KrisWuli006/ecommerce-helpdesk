@@ -2,7 +2,7 @@
 
 Maintained by [kris](https://github.com/KrisWuli006) · [简体中文](README.md) · [Interactive tour](https://kriswuli006.github.io/ecommerce-helpdesk/en/) · [Quick start](#quick-start) · [Screenshots](#screenshots) · [Credits](#credits)
 
-[Try the triage desk](https://kriswuli006.github.io/ecommerce-helpdesk/en/support-operations/) · [Download the offline demo](https://kriswuli006.github.io/ecommerce-helpdesk/isle-desk-demo.zip) · [Try seller access](https://kriswuli006.github.io/ecommerce-helpdesk/en/amazon-seller-authorization/) · [Amazon seller demo](https://kriswuli006.github.io/ecommerce-helpdesk/en/amazon-seller-support/) · [Case memory demo](https://kriswuli006.github.io/ecommerce-helpdesk/en/case-memory/) · [Connect Amazon mail and orders](README-Amazon.md) · [Seller authorization and agent access](README-Seller-Access.md) · [Product research and design](docs/isle/SDD-2.4-paid-feature-fusion.md)
+[Try the triage desk](https://kriswuli006.github.io/ecommerce-helpdesk/en/support-operations/) · [Download the offline demo](https://kriswuli006.github.io/ecommerce-helpdesk/isle-desk-demo.zip) · [Try seller access](https://kriswuli006.github.io/ecommerce-helpdesk/en/amazon-seller-authorization/) · [Amazon seller demo](https://kriswuli006.github.io/ecommerce-helpdesk/en/amazon-seller-support/) · [Case memory demo](https://kriswuli006.github.io/ecommerce-helpdesk/en/case-memory/) · [Connect Amazon mail and orders](README-Amazon.md) · [Seller authorization and agent access](README-Seller-Access.md) · [Product research and design](docs/isle/SDD-2.4-paid-feature-fusion.md) · [Commercial ops SDD](docs/isle/SDD-2.5-commercial-ops.md)
 
 Isle Desk is a self-hosted ecommerce helpdesk with a shared inbox, store-scoped knowledge retrieval (RAG) and persistent case handoffs. Agents can send website replies directly. Amazon buyer emails use a separate, draft-only workflow.
 
@@ -49,6 +49,10 @@ Before insertion, the app checks access, the incoming message, handoff and sourc
 ![Compare a draft with its translation, supporting policy and pending checks](docs/public/showcase/draft-review.png)
 
 </details>
+
+## Commercial operations
+
+This release adds workflow playbooks and a **Next case** action. Agents preview handoff checks and enter the most urgent loaded case without auto-claiming, checking an order, sending a message or changing an order. See the [commercial operations SDD](docs/isle/SDD-2.5-commercial-ops.md) for the product comparison and next tranche.
 
 ## Amazon multi-store inbox and handoffs
 

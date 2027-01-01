@@ -54,6 +54,7 @@
           <option value="invoice" data-en="Invoice">发票</option>
         </select></label>
         <button id="quick" data-en="Urgent returns">优先处理的退换</button>
+        <button id="next" data-en="Next case">处理下一条 →</button>
         <button id="save" data-en="Save this view">保存当前视图</button>
       </div>
       <div id="saved" class="ops-saved" hidden>
@@ -73,6 +74,8 @@
             <div class="ops-header"><strong id="selected"></strong><small id="local"></small></div>
             <div class="ops-focus">
               <p id="question"></p>
+              <div class="ops-flow-label" data-en="Workflow playbooks">工作流方案</div>
+              <div id="recipes" class="ops-recipes"></div>
               <h2 data-en="Playbook preview">处理方案预览</h2>
               <div id="plan"></div>
               <button id="apply" class="primary"></button>

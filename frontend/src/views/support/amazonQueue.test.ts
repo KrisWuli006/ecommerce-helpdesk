@@ -16,6 +16,7 @@ import {
   suggestedRecipe,
   viewLabel,
   actionable,
+  nextQueueRow,
 } from './amazonQueue.ts'
 const chat = (id: number, site: string, wait: number): SupportChat => ({
   id,
@@ -209,4 +210,16 @@ test('deadlines handle the exact four hour boundary and unclocked tickets withou
   v.waiting_since = 0
   assert.equal(workload([row], end).waiting, 0)
   assert.equal(filterRows([row], { ...initialConditions(), handoff: 'missing' }, end).length, 0)
+})
+
+
+test('next case picks the earliest breach, then the oldest pending handoff', () => {
+  const late = { key: 'late', box: b('late', 'US'), chat: { ...chat(20, 'US', 100), can_claim: true } }
+  const due = { key: 'due', box: b('due', 'UK'), chat: { ...chat(21, 'UK', 200), can_claim: true } }
+  due.chat.triage = { pending: ['delivery'], review: false, pins: 0, version: 1, inbound: true }
+  assert.equal(nextQueueRow([due, late], 100 * 1000 + 20 * 3600_000)?.key, 'late')
+  const open = { key: 'open', box: b('open', 'US'), chat: { ...chat(22, 'US', 0), can_claim: true } }
+  const pending = { key: 'pending', box: b('pending', 'US'), chat: { ...chat(23, 'US', 0), can_claim: true } }
+  pending.chat.triage = { pending: ['packaging'], review: false, pins: 0, version: 1, inbound: true }
+  assert.equal(nextQueueRow([open, pending], 0)?.key, 'pending')
 })

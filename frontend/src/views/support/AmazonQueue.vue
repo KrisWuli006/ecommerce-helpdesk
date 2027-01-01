@@ -20,6 +20,7 @@ import {
   intentLabels,
   viewLabel,
   actionable,
+  nextQueueRow,
   loadStores,
   mergeStorePage,
   priority,
@@ -73,6 +74,7 @@ const intentGroups = computed(() => {
     .filter((i) => i.count || i.key === active)
 })
 const counts = computed(() => workload(rows.value, now.value))
+const nextRow = computed(() => nextQueueRow(rows.value, now.value))
 const counters = computed(
   () =>
     [
@@ -269,6 +271,9 @@ async function loadMore() {
     }
   }
 }
+function openNext() {
+  if (nextRow.value) open(nextRow.value)
+}
 function open(row: MailRow) {
   void router.push({
     name: 'supportInbox',
@@ -343,6 +348,15 @@ onBeforeUnmount(() => {
           @click="dialog = 'insights'"
         >
           <t-icon name="chart-bar" /><span>{{ t('多店负载', 'Workload') }}</span>
+        </button>
+        <button
+          v-if="nextRow"
+          class="az-outline az-next"
+          :disabled="loading"
+          :aria-label="t('处理下一条', 'Next case')"
+          @click="openNext"
+        >
+          <t-icon name="play-circle" /><span>{{ t('处理下一条', 'Next case') }}</span>
         </button>
         <button
           class="az-icon"

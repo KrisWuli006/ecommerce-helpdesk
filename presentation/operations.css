@@ -83,7 +83,8 @@
   font: inherit;
   color: #46577c;
 }
-.ops-filter #quick {
+.ops-filter #quick,
+.ops-filter #next {
   background: #eef2ff;
   color: #3049bb;
   border-color: #c8d4ff;
@@ -211,6 +212,43 @@
   font-size: 16px;
   margin: 19px 0 6px;
 }
+.ops-flow-label {
+  margin-top: 17px;
+  color: #5d6e8b;
+  font-size: 12px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+.ops-recipes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 7px 0 5px;
+}
+.ops-recipes button {
+  padding: 7px 8px;
+  text-align: left;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: #253860;
+}
+.ops-recipes button:hover,
+.ops-recipes button.selected {
+  background: #eef2ff;
+  border-color: #afc0fb;
+  color: #2946c4;
+}
+.ops-recipes b,
+.ops-recipes small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ops-recipes b { font-size: 12px; }
+.ops-recipes small { font-size: 10px; color: #70809a; margin-top: 2px; }
 #plan div {
   padding: 7px 0;
   font-size: 14px;
@@ -486,7 +524,8 @@
   .desk-tour .demo-mark span {
     display: none;
   }
-  .ops-filter #quick {
+  .ops-filter #quick,
+  .ops-filter #next {
     font-size: 12px;
   }
 }

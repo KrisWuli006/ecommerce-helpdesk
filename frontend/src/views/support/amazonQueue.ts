@@ -153,6 +153,21 @@ export function displayRows(records: MailRow[], scope: QueueFilter, now: number,
   else if (scope !== 'all') f.intent = scope
   return filterRows(records, f, now, keyword)
 }
+export function nextQueueRow(records: MailRow[], now: number, mineOnly = false) {
+  const rank = (row: MailRow) => {
+    const bucket = priority(row, now)
+    return bucket === 'late' ? 0 : bucket === 'due' ? 1 : bucket === 'open' ? 2 : 3
+  }
+  return records
+    .filter((row) => row.chat.status === 'open' && (!mineOnly || row.chat.mine) && (row.chat.can_draft || row.chat.can_reply || row.chat.can_claim))
+    .sort((a, b) => {
+      const urgency = rank(a) - rank(b)
+      if (urgency) return urgency
+      const pending = Number(!!b.chat.triage?.pending.length) - Number(!!a.chat.triage?.pending.length)
+      if (pending) return pending
+      return deadline(a) - deadline(b) || b.chat.last_activity_at - a.chat.last_activity_at || a.key.localeCompare(b.key)
+    })[0]
+}
 export function workload(records: MailRow[], now: number) {
   const counts = {
     total: records.length,
