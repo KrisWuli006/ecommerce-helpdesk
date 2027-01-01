@@ -10,11 +10,11 @@
 
 | 公开产品 | 公开能力 | 澄屿融合方式 |
 | --- | --- | --- |
-| [eDesk Smart Inbox](https://support.edesk.com/smart-inbox) | 按订单数据自动分组和优先处理 | 已有站点队列和 SLA 倒计时；本轮加入“智能分组”：退换售后、物流发票、商品规格、订单支付。分组只基于公开预览和标签，仍要求人工核对 |
+| [eDesk Smart Inbox](https://support.edesk.com/smart-inbox) | 按订单数据自动分组和优先处理 | 已有站点队列和 SLA 倒计时；按退换、物流、发票、商品、订单和未分类分组。人工交接优先，其余基于公开来信预览和标签 |
 | [eDesk Message Rules](https://support.edesk.com/message-rules) | 按市场、商品、订单条件自动打标签、分配坐席 | 现阶段不自动改写平台状态。保留店铺/坐席/知识库的显式权限。后续可加入服务端规则，但必须保留版本和审计 |
 | [eDesk SLA timers](https://support.edesk.com/edesk-reporting-measure/setting-sla-targets) | 倒计时、逾期、内部响应目标 | 已实现等待时间排序、站点独立 response_hours、逾期和 4 小时预警。它是内部提醒，不声称 Amazon 绩效 |
-| [Gorgias filters](https://docs.gorgias.com/en-US/create-filters-for-gorgias-views-and-advanced-search-207767) | 组合条件筛选和保存视图 | 已实现店铺、我的、待接手、优先和智能分组筛选。下一步可增加可保存的团队视图 |
-| [Gorgias macros](https://docs.gorgias.com/en-US/macro-actions-81913) | 宏动作、分配、标签、优先级 | 已有店铺白名单快捷语、Copilot 草稿、双图待办和人工复制。Amazon 会话保留 draft-only，不执行自动外发 |
+| [Gorgias filters](https://docs.gorgias.com/en-US/create-filters-for-gorgias-views-and-advanced-search-207767) | 组合条件筛选和保存视图 | 组合筛选、个人视图、管理坐席创建同店共享视图；保存的只是条件，打开时按当前坐席重新计算 |
+| [Gorgias macros](https://docs.gorgias.com/en-US/macro-actions-81913) | 宏动作、分配、标签、优先级 | 在五类处理方案中预览并追加缺失的核对项；双语草稿和译文填入前重查版本。Amazon 仅草稿，不自动外发 |
 | [ReplyDesk](https://www.replydesk.com/apps/helpdesk-for-amazon) | 多账号共享收件箱、工单优先级、自动化、订单操作 | 已实现多店队列、只读订单核验、人工草稿。退款、改订单和站内信发送没有接入 |
 | [Gorgias + ChannelReply](https://helpcenter.gorgias.com/en-US/amazon-ebay-back-market-newegg-etsy-and-walmart-by-channelreply-81951) | Amazon 买家消息进帮助台线程，显示订单信息 | 澄屿采用同样的业务边界，但收件正文走每卖家×站点专属邮箱；Chatwoot Email 负责 MIME、线程和去重，SP-API 负责授权与只读查单 |
 | [ChannelReply pricing](https://www.channelreply.com/pricing/channelreply) | 按消息量计费的渠道连接器 | 不复制计费模型。澄屿把跨店、权限、知识和交接作为工作空间能力 |
@@ -46,6 +46,15 @@
 同一入口可以跳到原会话继续核验。按问题和未完成项续查本店政策，已变更来源不得作为旧依据。草稿不应因知识中出现商品名而写入固定的运费、尺寸或时间。规则提示与真实渠道发送分离。
 
 负载面板从当前已加载会话统计各店待接手、临期、超时、待核对及分组占比。点击一项直接筛选，避免导出客户数据。按页加载，不显示虚构的增长率或业绩排名。
+
+### 04 复核时序与失败条件
+
+1. 点击拟稿，服务端从当前会话读取公开来信、交接、未完成项及本店可见资料。最近一次已核验订单必须属于当前来信、指纹一致且不足 30 分钟，才会提供订单尾号。仅有买家输入的订单号不算已核验。
+2. 返回双语预览、待办键和 `review`（会话版本、最新来信 ID 及内容版本、交接序号、是否关联订单核对、至多 3 个来源版本）。规则拟稿只展示实际采用的一份原文；模型的参考范围不当作逐句引用。没有可匹配条款时不编造费用、承诺或时限。
+3. 先确认是否替换编辑器已有内容，再向 `T/copilot/review` 提交复核信息。只检查版本和权限，不接收回复正文、不调用聊天模型、不授权发送。对方转交、失权、原文失效或过期时不填入。网络中断后可以重试核对，不重发消息。
+4. 响应回来后，若浏览器已换店、切换会话、关闭预览或修改过编辑区，不覆盖文字。任一成功路径只填入编辑器。坐席仍需核对内容、决定怎样回复；Amazon 会话不提供直接发送按钮。
+
+[公开示例](https://kriswuli006.github.io/ecommerce-helpdesk/support-operations/)支持两店换货条款模拟改版，使用固定文案，无后台请求。正式部署的视图按单店及授权区分，个人与团队各 12 个，事务控制并发保存。真实生成模型按店显式配置，见[部署说明](../../deploy/chatwoot/README.md)。
 
 ## 未包含的范围
 

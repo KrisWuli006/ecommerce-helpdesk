@@ -1,6 +1,8 @@
 """Build a self-contained bilingual tour from a strict public asset allowlist."""
 
 import argparse
+import ast
+import base64
 import hashlib
 import io
 import json
@@ -22,24 +24,24 @@ TOPICS = {
     "": "home",
     "amazon-seller-support/": "amazon",
     "case-memory/": "memory",
-    "support-operations/":"operations",
+    "support-operations/": "operations",
     "amazon-seller-authorization/": "consent",
 }
 PAGES = {
     prefix + slug: (slug, lang) for lang, prefix in LANGS.items() for slug in TOPICS
 }
 DEMO = "isle-desk-demo.zip"
+TOUR = "isle-desk-tour.html"
 FILES = {
     "site.css": "presentation/site.css",
     "site.js": "presentation/site.js",
     "guide.css": "presentation/guide.css",
     "guide.js": "presentation/guide.js",
     "consent.js": "presentation/consent.js",
-    "operations.css":"presentation/operations.css",
-    "operations.js":"presentation/operations.js",
+    "operations.css": "presentation/operations.css",
+    "operations.js": "presentation/operations.js",
     "coast.svg": "frontend/product/coast.svg",
     "mark.svg": "frontend/product/mark.svg",
-    "isle-desk-tour.html": "docs/public/isle-desk-tour.html",
     "notices.txt": "frontend/product/OPEN-SOURCE-NOTICES.txt",
 }
 IMAGES = {
@@ -59,6 +61,9 @@ IMAGES = {
     "operator-phone",
     "quick",
     "amazon-queue",
+    "store-workload",
+    "case-playbook",
+    "draft-review",
     "amazon-access",
     "amazon-order",
     "case-process",
@@ -102,10 +107,16 @@ META = {
         ),
         "image": "amazon-access",
     },
-    "operations":{
-        "zh-CN":("多店客服运营台：工单优先级、组合视图与交接清单 | 澄屿","体验亚马逊客服如何跨店排序，筛选即将逾期的退换货咨询，保存工作视图，预览并确认交接待办。示例不使用真实买家数据。"),
-        "en":("Ecommerce Helpdesk Triage, Team Views & Playbooks | Isle Desk","Try a multi-store service queue. Prioritize Amazon returns, save a filtered view and apply a handoff checklist without losing completed work."),
-        "image":"amazon-queue",
+    "operations": {
+        "zh-CN": (
+            "多店客服运营台：工单优先级、组合视图与交接清单 | 澄屿",
+            "体验亚马逊客服如何跨店排序，筛选即将逾期的退换货咨询，保存工作视图，预览并确认交接待办。示例不使用真实买家数据。",
+        ),
+        "en": (
+            "Ecommerce Helpdesk Triage, Team Views & Playbooks | Isle Desk",
+            "Try a multi-store service queue. Prioritize Amazon returns, save a filtered view and apply a handoff checklist without losing completed work.",
+        ),
+        "image": "amazon-queue",
     },
     "memory": {
         "zh-CN": (
@@ -226,7 +237,11 @@ def metadata(slug, lang):
 
 
 def render(path, slug, lang):
-    template = {"home":"index.html","operations":"operations.html","consent":"consent.html"}.get(TOPICS[slug],"guide.html")
+    template = {
+        "home": "index.html",
+        "operations": "operations.html",
+        "consent": "consent.html",
+    }.get(TOPICS[slug], "guide.html")
     raw = (ROOT / "presentation" / template).read_text(encoding="utf-8")
     for topic in ("AMAZON", "MEMORY"):
         block = rf"<!-- {topic} -->(.*?)<!-- /{topic} -->"
@@ -357,7 +372,7 @@ def validate(pages):
                 continue
             key, _, fragment = full.removeprefix(SITE).partition("#")
             require(
-                key in pages or key in FILES or key == DEMO,
+                key in pages or key in FILES or key in (DEMO, TOUR),
                 f"{path}: broken resource {link}",
             )
             if fragment:
@@ -365,6 +380,82 @@ def validate(pages):
                     key in trees and fragment in trees[key].ids,
                     f"{path}: unknown fragment {link}",
                 )
+
+
+def gallery_rows():
+    # The public tour and downloaded booklet use exactly the same image list
+    # and localized labels. Read only the literal array, never execute JS.
+    source = (ROOT / FILES["site.js"]).read_text(encoding="utf-8")
+    data = source.split("const screens = ", 1)[1].split("let active", 1)[0].strip()
+    rows = ast.literal_eval(data)
+    require(
+        isinstance(rows, list)
+        and all(
+            isinstance(row, list)
+            and len(row) == 7
+            and all(isinstance(v, str) and v.strip() for v in row)
+            for row in rows
+        ),
+        "Invalid bilingual slide data",
+    )
+    ids = {row[0] for row in rows}
+    require(
+        len(ids) == len(rows)
+        and {"amazon-queue", "store-workload", "case-playbook", "draft-review"}
+        <= ids
+        <= IMAGES,
+        "Duplicate, missing or unapproved gallery asset",
+    )
+    return rows
+
+
+def build_booklet(slides, assets):
+    template = (ROOT / "presentation/tour.html").read_text(encoding="utf-8")
+    version = json.loads((ROOT / "frontend/product/identity.json").read_text())[
+        "edition"
+    ]
+
+    def url(mime, path):
+        return (
+            "data:" + mime + ";base64," + base64.b64encode(assets[path]).decode("ascii")
+        )
+
+    embedded = [
+        [url("image/png", f"showcase/{name}.png"), *labels] for name, *labels in slides
+    ]
+    raw = json.dumps(embedded, ensure_ascii=False, separators=(",", ":")).replace(
+        "<", "\\u003c"
+    )
+    page = (
+        template.replace("<!-- LOGO -->", url("image/svg+xml", "mark.svg"))
+        .replace("<!-- EDITION -->", escape(version))
+        .replace("/* SLIDES */", raw)
+    )
+    require(page.count("data:image/png;base64,") == len(slides), "Incomplete booklet")
+    require(
+        "http:" not in page and "https:" not in page,
+        "Unexpected external URL in booklet",
+    )
+    return page.encode("utf-8")
+
+
+def validate_offline(archive):
+    # All relative navigations must still resolve after unpacking to file://,
+    # including pages in the second language and the standalone booklet.
+    entries = set(archive.namelist())
+    for member in entries:
+        if not member.endswith(".html") or member == TOUR:
+            continue
+        page = Links()
+        page.feed(archive.read(member).decode("utf-8"))
+        for _, link in page.items:
+            address = urlsplit(link)
+            if address.scheme or not address.path:
+                continue
+            key = posixpath.normpath(
+                posixpath.join(posixpath.dirname(member), unquote(address.path))
+            )
+            require(key in entries, f"Unresolved offline link: {member}: {link}")
 
 
 def build_offline(pages, assets):
@@ -398,6 +489,7 @@ def build_offline(pages, assets):
             add(name, data)
     with zipfile.ZipFile(buf) as archive:
         require(archive.testzip() is None, "Offline demo CRC mismatch")
+        validate_offline(archive)
         require(
             len(archive.namelist()) == len(pages) + len(assets),
             "Offline gallery is incomplete",
@@ -441,23 +533,13 @@ def main():
         check_markdown(ROOT / path)
     pages = {path: render(path, slug, lang) for path, (slug, lang) in PAGES.items()}
     validate(pages)
-    for name in ("site.js", "guide.js", "consent.js","operations.js"):
+    for name in ("site.js", "guide.js", "consent.js", "operations.js"):
         js = (ROOT / FILES[name]).read_text(encoding="utf-8")
         require(
             not re.search(r"\b(fetch|XMLHttpRequest|WebSocket|sendBeacon)\b", js),
             "Unexpected network API in " + name,
         )
-    gallery = (
-        (ROOT / FILES["site.js"])
-        .read_text(encoding="utf-8")
-        .split("const screens = [", 1)[1]
-        .split("let active", 1)[0]
-    )
-    slides = re.findall(r"\[\s*'([a-z-]+)',", gallery)
-    require(
-        len(slides) == len(set(slides)) == 14 and set(slides) <= IMAGES,
-        "Invalid tour gallery",
-    )
+    slides = gallery_rows()
     if args.out:
         dest = args.out.resolve()
         require(
@@ -486,6 +568,9 @@ def main():
                 == hashlib.sha256(target.read_bytes()).digest(),
                 name,
             )
+    assets[TOUR] = build_booklet(slides, assets)
+    if args.out:
+        (dest / TOUR).write_bytes(assets[TOUR])
     archive = build_offline(pages, assets)
     if args.out:
         (dest / DEMO).write_bytes(archive)
@@ -495,7 +580,7 @@ def main():
             (folder / "index.html").write_text(doc, encoding="utf-8")
         (dest / "sitemap.xml").write_bytes(sitemap())
     print(
-        f"OK · {len(pages)} canonical pages · {len(IMAGES)} screenshots · {len(slides)} tour tabs · sitemap · offline ZIP · {len(FILES)} assets"
+        f"OK · {len(pages)} canonical pages · {len(IMAGES)} screenshots · {len(slides)} tour tabs · sitemap · offline ZIP · {len(assets)} assets"
     )
 
 

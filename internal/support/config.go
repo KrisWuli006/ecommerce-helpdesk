@@ -22,6 +22,7 @@ type Config struct {
 	Bindings []Binding `json:"bindings"`
 }
 type Binding struct {
+	CopilotModelID string        `json:"copilot_model_id,omitempty"`
 	Amazon         *amazon.Store `json:"amazon,omitempty"`
 	ID             string        `json:"id"`
 	Name           string        `json:"name"`
@@ -89,6 +90,9 @@ func loadConfig(path string) (Config, error) {
 	credentialOwners := map[string]string{}
 	for i := range config.Bindings {
 		b := &config.Bindings[i]
+		if b.CopilotModelID != "" && !slug.MatchString(b.CopilotModelID) {
+			return Config{}, errInvalid
+		}
 		if !slug.MatchString(b.ID) || keys[b.ID] || b.TenantID == 0 || strings.TrimSpace(b.Name) == "" || b.AccountID < 1 || b.InboxID < 1 || len(b.KnowledgeBases) > 32 {
 			return Config{}, errInvalid
 		}

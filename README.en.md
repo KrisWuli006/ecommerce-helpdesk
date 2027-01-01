@@ -2,7 +2,7 @@
 
 Maintained by [kris](https://github.com/KrisWuli006) · [简体中文](README.md) · [Interactive tour](https://kriswuli006.github.io/ecommerce-helpdesk/en/) · [Quick start](#quick-start) · [Screenshots](#screenshots) · [Credits](#credits)
 
-[Download the offline demo](https://kriswuli006.github.io/ecommerce-helpdesk/isle-desk-demo.zip) · [Try seller access](https://kriswuli006.github.io/ecommerce-helpdesk/en/amazon-seller-authorization/) · [Amazon seller demo](https://kriswuli006.github.io/ecommerce-helpdesk/en/amazon-seller-support/) · [Case memory demo](https://kriswuli006.github.io/ecommerce-helpdesk/en/case-memory/) · [Connect Amazon mail and orders](README-Amazon.md) · [Seller authorization and agent access](README-Seller-Access.md) · [Paid feature fusion](docs/isle/SDD-2.4-paid-feature-fusion.md)
+[Try the triage desk](https://kriswuli006.github.io/ecommerce-helpdesk/en/support-operations/) · [Download the offline demo](https://kriswuli006.github.io/ecommerce-helpdesk/isle-desk-demo.zip) · [Try seller access](https://kriswuli006.github.io/ecommerce-helpdesk/en/amazon-seller-authorization/) · [Amazon seller demo](https://kriswuli006.github.io/ecommerce-helpdesk/en/amazon-seller-support/) · [Case memory demo](https://kriswuli006.github.io/ecommerce-helpdesk/en/case-memory/) · [Connect Amazon mail and orders](README-Amazon.md) · [Seller authorization and agent access](README-Seller-Access.md) · [Product research and design](docs/isle/SDD-2.4-paid-feature-fusion.md)
 
 Isle Desk is a self-hosted ecommerce helpdesk with a shared inbox, store-scoped knowledge retrieval (RAG) and persistent case handoffs. Agents can send website replies directly. Amazon buyer emails use a separate, draft-only workflow.
 
@@ -26,6 +26,27 @@ Personal chat and support conversations have separate histories. Agents can look
 ![New chat with a direct link to knowledge search](docs/public/showcase/ask.png)
 
 ![Two stores with independent libraries](docs/public/showcase/library.png)
+
+</details>
+
+## 2.4 · From queue to draft
+
+[Try the triage desk](https://kriswuli006.github.io/ecommerce-helpdesk/en/support-operations/). Choose **Urgent returns**, then Casey. Add two missing checks without changing the verified delivery date. Open the bilingual draft, simulate a policy change and try to insert it. The older version is blocked without erasing your edits. The six fictional cases reset on reload.
+
+The installed app filters by store, owner, deadline, topic and handoff progress. Save private or store-wide views. Select a workload count to see the underlying cases. Internal targets do not measure marketplace performance.
+
+![Workload by store, deadlines, ownership and pending checks](docs/public/showcase/store-workload.png)
+
+<details>
+<summary><strong>See the playbook and bilingual draft in the installed app</strong></summary>
+
+Preview the missing checks before applying a playbook. Completed or removed items are preserved, and concurrent edits invalidate the preview.
+
+![Preview the exchange checklist before adding a stock check](docs/public/showcase/case-playbook.png)
+
+Before insertion, the app checks access, the incoming message, handoff and source versions. Local rules are the default. A generative model requires an explicit [store-level configuration](deploy/chatwoot/README.md). Review still requires human judgment.
+
+![Compare a draft with its translation, supporting policy and pending checks](docs/public/showcase/draft-review.png)
 
 </details>
 

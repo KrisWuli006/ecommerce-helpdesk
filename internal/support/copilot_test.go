@@ -35,13 +35,16 @@ func (k *copilotKBStub) Source(_ context.Context, _ Grant, id string) (*Article,
 }
 
 type fakeCompleter struct {
-	reply string
-	ok    bool
-	calls int
+	reply  string
+	ok     bool
+	calls  int
+	id     string
+	prompt string
 }
 
-func (f *fakeCompleter) Complete(_ context.Context, _, _ string) (string, bool) {
+func (f *fakeCompleter) Complete(_ context.Context, modelID, _, user string) (string, bool) {
 	f.calls++
+	f.id, f.prompt = modelID, user
 	return f.reply, f.ok
 }
 
@@ -142,6 +145,9 @@ func TestCopilotGroundedDraftRewriteAndTranslateNeverWritesUpstream(t *testing.T
 	// LLM path falls back cleanly if unavailable or uses structured LLM response when active.
 	llm := &fakeCompleter{reply: `{"draft":"Hello Casey, you may exchange within 7 days.","translation":"您好 Casey，您可在 7 天内换货。"}`, ok: true}
 	f.api.SetCompleter(llm)
+	f.document.Bindings[0].CopilotModelID = "selected-model"
+	f.save(t)
+	rev = f.rev(t)
 	lw := f.do("POST", conv+"/copilot", "", map[string]any{
 		"revision":    rev,
 		"mode":        "draft",
@@ -203,4 +209,23 @@ func TestDraftExcludesChangedPinsAndRejectsUnavailableChosenSource(t *testing.T)
 	require.NotContains(t, w.Body.String(), "outdated material")
 	delete(k.refs, "a")
 	require.Equal(t, 404, f.do("POST", conv+"/copilot", "", gin.H{"revision": pin.Revision, "mode": "draft", "chunk_id": "a"}).Code)
+}
+
+func TestExchangeTermsNeverSubstituteForReturnConditions(t *testing.T) {
+	policy := []Article{{Content: "签收后 7 天内，仅试穿、未水洗，吊牌和包装完整可申请换货。寄回运费由买家承担，换出商品的运费由店铺承担。"}}
+	for _, message := range []string{"I need a return label.", "A refund only, not an exchange.", "谁付退货运费？", "我不要换货，能退款吗？"} {
+		zh, en := groundedClauses(message, policy)
+		require.Empty(t, zh)
+		require.Empty(t, en)
+	}
+	_, en := composeGroundedReply("exchange", "concise", "1001", policy)
+	require.Contains(t, en, "We checked your order ending in 1001.")
+	require.Contains(t, en, "7 days")
+	require.Contains(t, en, "buyer pays")
+}
+
+func TestConciseRewriteKeepsTheLastCondition(t *testing.T) {
+	for _, sample := range []string{strings.Repeat("details ", 64) + "Only if this is unused.", strings.Repeat("详情。", 100) + "仅未使用时适用。"} {
+		require.Equal(t, sample, polishDraftText(sample, detectLang(sample), "concise"))
+	}
 }

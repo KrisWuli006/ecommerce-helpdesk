@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>澄屿 Isle Desk · <!-- EDITION --></title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;color:#19294b;background:#f6f8ff;font:15px/1.6 -apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif}
+    main{max-width:1460px;margin:auto;padding:0 clamp(15px,4vw,46px) 24px}
+    button{font:inherit;color:inherit;cursor:pointer;background:#fff;border:1px solid #dce4f6;padding:7px 13px;border-radius:10px}
+    button:hover,button[aria-pressed=true]{background:#e8edff;border-color:#abbcfb;color:#2946c4}
+    button:focus-visible{outline:3px solid #637cef;outline-offset:2px}
+    header,nav,.actions,.label{display:flex;align-items:center;gap:10px}
+    header{padding:22px 0;justify-content:space-between;flex-wrap:wrap;border-bottom:1px solid #dce4f6}
+    .label{font-size:20px;letter-spacing:-.02em}
+    .label span,.actions{color:#536485;font-size:14px;font-variant-numeric:tabular-nums}
+    .label img{width:34px;height:34px}
+    nav{overflow:auto;white-space:nowrap;padding:15px 4px;scrollbar-width:thin}
+    nav button{flex:none;font-size:14px}
+    h1,p{margin:0}
+    h1{margin-top:8px;font-size:clamp(21px,3.5vw,30px);letter-spacing:-.03em}
+    p{margin:4px 0 16px;color:#536485}
+    #shot{width:100%;display:grid;place-items:center;padding:0;background:#fff;overflow:hidden;border-radius:16px;box-shadow:0 16px 40px -30px #152c77;cursor:zoom-in}
+    #screen{display:block;width:100%;height:min(68vh,850px);object-fit:contain}
+    dialog{max-width:98vw;max-height:97vh;margin:auto;border:0;border-radius:13px;padding:0}
+    dialog::backdrop{background:#091738bb}
+    dialog img{display:block;max-width:97vw;max-height:95vh;cursor:zoom-out}
+    small{display:block;margin-top:14px;color:#546684}
+    @media(max-width:620px){#screen{height:auto;max-height:65vh}.actions{gap:8px}header{padding:14px 0}}
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="label"><img src="<!-- LOGO -->" alt=""><strong>澄屿</strong><span>Isle Desk · <!-- EDITION --></span></div>
+    <div class="actions">
+      <button id="lang" lang="en">English</button>
+      <button id="prev" aria-label="上一页 / Previous">←</button>
+      <span id="position"></span>
+      <button id="next" aria-label="下一页 / Next">→</button>
+    </div>
+  </header>
+  <nav id="steps" aria-label="界面导览 / Product screens"></nav>
+  <section aria-live="polite"><h1 id="heading"></h1><p id="detail"></p></section>
+  <button id="shot" aria-label="放大截图 / Zoom in"><img id="screen" alt=""></button>
+  <small id="hint"></small>
+</main>
+<dialog id="zoom" aria-label="点击关闭 / Click to close"><img alt=""></dialog>
+<script>
+const gallery = /* SLIDES */
+const el = (id) => document.getElementById(id)
+let selected = 0, en = false
+const controls = gallery.map((_, i) => {
+  const b = document.createElement('button')
+  b.onclick = () => show(i)
+  el('steps').appendChild(b)
+  return b
+})
+function show(i) {
+  selected = (i + gallery.length) % gallery.length
+  const slide = gallery[selected]
+  const offset = en ? 1 : 0
+  document.documentElement.lang = en ? 'en' : 'zh-CN'
+  el('lang').textContent = en ? '中文' : 'English'
+  el('lang').lang = en ? 'zh-CN' : 'en'
+  el('heading').textContent = slide[3 + offset]
+  el('detail').textContent = slide[5 + offset]
+  el('position').textContent = String(selected + 1).padStart(2,'0') + ' / ' + gallery.length
+  el('hint').textContent = en ? 'Installed app · sample data · arrow keys to navigate · click to zoom' : '本机实测 · 示例数据 · 方向键翻页 · 点击放大'
+  el('screen').src = slide[0]
+  el('screen').alt = slide[1 + offset]
+  controls.forEach((b,j) => {
+    b.textContent = gallery[j][1 + offset]
+    b.setAttribute('aria-pressed', String(selected === j))
+  })
+  controls[selected].scrollIntoView({block:'nearest',inline:'nearest'})
+}
+el('lang').onclick = () => {en = !en; show(selected)}
+el('prev').onclick = () => show(selected - 1)
+el('next').onclick = () => show(selected + 1)
+const zoom = el('zoom')
+el('shot').onclick = () => {
+  zoom.querySelector('img').src = el('screen').src
+  zoom.querySelector('img').alt = el('screen').alt
+  zoom.showModal()
+}
+zoom.onclick = () => zoom.close()
+window.addEventListener('keydown', e => {
+  if (zoom.open || e.altKey || e.ctrlKey || e.metaKey) return
+  if (e.key === 'ArrowRight') show(selected + 1)
+  if (e.key === 'ArrowLeft') show(selected - 1)
+})
+show(0)
+</script>
+</body>
+</html>

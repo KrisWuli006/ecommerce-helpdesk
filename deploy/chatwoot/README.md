@@ -1,4 +1,4 @@
-# 澄屿 · 电商客服工作台 2.3
+# 澄屿 · 电商客服工作台 2.4
 
 [商家授权与委托](../../README-Seller-Access.zh-CN.md) · [咨询收件原理与验证](../../docs/isle/amazon-message-ingestion.md) · [多店邮箱与只读订单](../../README-Amazon.zh-CN.md) · [双图交接与续查](../../docs/isle/SDD-2.2-dual-graph-memory.md) · [双店绑定示例](bindings.amazon.example.json)
 
@@ -39,6 +39,15 @@ python3 -B deploy/chatwoot/lab.py stop
 - 上一版本的台账与上游新增表编号重复，当前迁移 SQLite `63` / PostgreSQL `150` 同时兼容两种既有库。2.3 在 SQLite `66` / PostgreSQL `153` 增加商家连接、授权流程与变更记录。2.2 另用 SQLite `64` / PostgreSQL `151` 增加交接锚点与台账作用域。原始密钥不会被覆盖，客服表不会重复创建。本机升级用同一个 `WK_SUPPORT_HOME` 执行 `build` 再 `restart`；仅 `start` 会复用已有构建。安装前先备份旧库，勿将源码压缩包解压到运行中的项目目录上。
 - 本机脚本只为专用测试账号一次性增加四条按店区分的常用语。`verify` 预期样例中每家店至少有一个当前主坐席可回复的会话。请不要将示例账号和测试渠道当作生产配置。
 
+### 2.4 · 队列、交接与草稿
+
+- 2.4 新增 SQLite `67` / PostgreSQL `154` 的 `support_queue_views`。升级时请先备份数据库和当前程序，在原私有数据目录下执行 `build`、`restart` 和 `verify`。切回旧代码不要求删除视图表。
+- 在「亚马逊多店 → 组合筛选」选一家店及条件，可存个人视图；管理坐席可共享给同店成员。个人、同店共享各限 12 个。多店总览只聚合本次已经加载并成功授权的页面。
+- 处理方案仅向本人接手的会话添加缺失待办。点击「依据知识拟稿」后可从待核对条进入交接、从引用打开原文。填入原文或译文前复核会话、交接、来源和相关订单核对时间；变更时保留编辑区。就算复核通过也不会触发发送。
+- **按店启用生成模型**：若需要生成式草稿，把本空间中已启用的 `KnowledgeQA` 模型 ID 填进对应绑定对象的 `copilot_model_id`（与 `knowledge_base_ids` 同级）。不配置时不调用聊天模型；不会改用工作空间默认模型。模型不存在、失效、类型错误或属于别的空间时退回本地规则。检索仍按当前知识库配置调用嵌入等服务。演示店请保持此项为空。
+- 生成模式会把清理过的公开来信、至多三段本店资料、可用时的已核对订单尾号交给指定模型；润色/翻译仅传坐席主动选择的文本。去除常见标识并非完整匿名化，请按商家数据要求选择模型与日志策略。默认规则只识别部分中英条款，不完整的翻译不会被当作可直接填入的回复。
+- 只读渠道 GET 遇到部分瞬时断连或 502/503/504 且无 Retry-After 时，等待 200 毫秒最多重试一次。401、403、429、重定向及写入操作不走此重试。
+
 ## 连接已有环境
 
 1. 从这个分支**同时构建**前后端。支持 WeKnora 的 PostgreSQL 及 SQLite，按上游方式启用迁移，新增 `support_operations`。不需要也不允许直连 Chatwoot 数据库。Chatwoot CE 4.21.0 已联调；账号需启用 Application API，令牌为坐席用户个人 API 令牌。
@@ -59,6 +68,11 @@ python3 -B deploy/chatwoot/lab.py stop
 | GET | /bindings | 列出本人可用店铺和权限标志，不返回令牌 |
 | GET | /bindings/{绑定ID}/conversations | scope=me/unassigned/all，status=open/resolved，page 从 1 开始 |
 | GET | T 或 T/messages | 会话或公开历史；before 与 after 互斥。最新页/增量分别按 Chatwoot 的 20/100 条接口翻页 |
+| POST | /bindings/{绑定ID}/amazon/views | 保存本店个人或共享视图，条件只用枚举；列表第一页返回授权视图 |
+| POST | /bindings/{绑定ID}/amazon/views/{视图ID}/delete | 空对象，仅创建人删除个人视图或由本店管理坐席删除共享视图 |
+| POST | T/playbook | `revision`、`version`、`recipe`、`apply`。预览时传 false；确认传 true，版本冲突不写入 |
+| POST | T/copilot | `revision`，模式 draft/rewrite/translate；返回草稿、待办与复核信息，不写入渠道 |
+| POST | T/copilot/review | 只回传上一步的 `review` 对象。服务器不接收草稿正文，不再次调用模型；过期返回 409，需要重新拟稿 |
 | POST | /bindings/{绑定ID}/amazon/inbound | 已获委托的本店管理/核对坐席，抽查最近 3 条 open 会话的最新公开页。传 `{}` 或 `marker`，不返回正文 |
 | GET | /amazon/connections | 指定商家授权人查看预配的收件地址、店铺与席位；[操作接口见 2.3](../../docs/isle/SDD-2.3-merchant-consent.md) |
 | GET | T/memory | 返回当前问题、待办、核验过的政策锚点和最近处理状态，不回放聊天正文 |

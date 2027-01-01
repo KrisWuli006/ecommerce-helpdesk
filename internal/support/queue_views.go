@@ -46,8 +46,11 @@ func (queueView) TableName() string { return "support_queue_views" }
 func (s *session) viewScope() string {
 	return fingerprint("store-views/v1", s.caseScope(0), s.grant.Amazon.Authorizer)
 }
+func (s *session) canManageViews() bool {
+	return s.grant.Amazon != nil && s.grant.Actor.Writer && (s.grant.Manage || s.grant.AmazonReview)
+}
 func (s *session) mayRemove(v queueView) bool {
-	if !s.grant.Actor.Writer {
+	if !s.canManageViews() {
 		return false
 	}
 	if v.Visibility == "team" {
@@ -67,7 +70,7 @@ func (s *session) queueViews(db *gorm.DB) []queueView {
 	return items
 }
 func (a *API) createView(c *gin.Context, s *session, _ int64) error {
-	if s.grant.Amazon == nil || !s.grant.Actor.Writer {
+	if !s.canManageViews() {
 		return forbidden
 	}
 	if a.db == nil {
@@ -92,34 +95,53 @@ func (a *API) createView(c *gin.Context, s *session, _ int64) error {
 	db := a.db.WithContext(c.Request.Context())
 	scope := s.viewScope()
 	owner := s.grant.UserID
-	q := db.Model(&queueView{}).Where("scope = ? AND visibility = ?", scope, body.Visibility)
-	if body.Visibility == "personal" {
-		q = q.Where("creator = ?", owner)
-	} else {
+	if body.Visibility == "team" {
 		owner = ""
-	}
-	var count int64
-	if q.Count(&count).Error != nil {
-		return dbProblem
-	}
-	if count >= 12 {
-		return fail(409, "VIEW_LIMIT")
 	}
 	v := queueView{ID: uuid.NewString(), Scope: scope, TenantID: s.grant.TenantID, BindingID: s.grant.ID,
 		Creator: s.grant.UserID, Visibility: body.Visibility, Filter: body.Filter, Removable: true,
 		Signature: fingerprint(scope, owner, body.Visibility, body.Filter)}
-	result := db.Clauses(clause.OnConflict{DoNothing: true}).Create(&v)
-	if result.Error != nil {
-		return dbProblem
+	if err := a.localAccess(c.Request.Context(), s); err != nil {
+		return err
 	}
-	if result.RowsAffected != 1 {
-		return fail(409, "VIEW_EXISTS")
+	err := db.Transaction(func(tx *gorm.DB) error {
+		// Distinct filters can compete for the final slot. PostgreSQL needs
+		// a lock even for a new scope with no existing rows. SQLite already
+		// serializes writers; insert before counting to avoid lock upgrades.
+		if tx.Dialector.Name() == "postgres" {
+			key := fingerprint("view-limit/v1", scope, owner, body.Visibility)
+			if tx.Exec("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", key).Error != nil {
+				return dbProblem
+			}
+		}
+		result := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&v)
+		if result.Error != nil {
+			return dbProblem
+		}
+		if result.RowsAffected != 1 {
+			return fail(409, "VIEW_EXISTS")
+		}
+		q := tx.Model(&queueView{}).Where("scope = ? AND visibility = ?", scope, body.Visibility)
+		if body.Visibility == "personal" {
+			q = q.Where("creator = ?", owner)
+		}
+		var count int64
+		if q.Count(&count).Error != nil {
+			return dbProblem
+		}
+		if count > 12 {
+			return fail(409, "VIEW_LIMIT")
+		}
+		return nil
+	})
+	if err != nil {
+		return err
 	}
 	respond(c, v)
 	return nil
 }
 func (a *API) deleteView(c *gin.Context, s *session, _ int64) error {
-	if s.grant.Amazon == nil || !s.grant.Actor.Writer {
+	if !s.canManageViews() {
 		return forbidden
 	}
 	if a.db == nil {
@@ -141,6 +163,9 @@ func (a *API) deleteView(c *gin.Context, s *session, _ int64) error {
 	}
 	if q.RowsAffected != 1 || !s.mayRemove(item) {
 		return denied
+	}
+	if err := a.localAccess(c.Request.Context(), s); err != nil {
+		return err
 	}
 	result := db.Where("id = ? AND scope = ?", id, s.viewScope()).Delete(&queueView{})
 	if result.Error != nil {

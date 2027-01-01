@@ -9,6 +9,9 @@ import {
   type CopilotTone,
 } from '@/api/support'
 import { errorCode } from './state'
+import { tasks } from './caseGraph'
+import { confirmDeskAction } from './deskDialog'
+import { reviewedInsert } from './draftReview'
 
 const props = defineProps<{
   binding: string
@@ -23,6 +26,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   apply: [text: string]
+  handoff: []
   refresh: []
   notice: [text: string]
   openSource: [chunkId: string]
@@ -34,6 +38,8 @@ const t = (cn: string, en: string) => (locale.value.startsWith('zh') ? cn : en)
 const tone = ref<CopilotTone>('professional')
 const targetLang = ref<CopilotLang>('auto')
 const loading = ref(false)
+const reviewing = ref(false)
+const busy = computed(() => loading.value || reviewing.value)
 const activeMode = ref<CopilotMode>('draft')
 const result = ref<CopilotResult | null>(null)
 const errorText = ref('')
@@ -53,22 +59,27 @@ const langOptions = computed<{ key: CopilotLang; label: string }[]>(() => [
 
 function clear() {
   controller?.abort()
+  controller = undefined
+  reviewing.value = false
   loading.value = false
   result.value = null
   errorText.value = ''
 }
 
+watch(() => [props.binding, props.conversation, props.revision, props.editable] as const, clear)
+
+// A rewrite or translation is tied to the exact input, not only the ticket.
 watch(
-  () => [props.binding, props.conversation, props.revision].join(':'),
+  () => props.draft,
   () => {
-    clear()
+    if (activeMode.value !== 'draft' && (loading.value || result.value)) clear()
   },
 )
 
 onBeforeUnmount(clear)
 
 async function run(mode: CopilotMode, chunkId?: string) {
-  if (!props.editable || !props.canAct || loading.value) return
+  if (!props.editable || !props.canAct || busy.value) return
   if ((mode === 'rewrite' || mode === 'translate') && !props.draft.trim()) {
     errorText.value = t(
       '请先在下方输入或生成草稿，再执行润色或翻译。',
@@ -96,12 +107,25 @@ async function run(mode: CopilotMode, chunkId?: string) {
       },
       ctrl.signal,
     )
-    if (!ctrl.signal.aborted) {
-      result.value = data
+    if (ctrl.signal.aborted) return
+    if (!data.review || data.review.revision !== props.revision) {
+      errorText.value = t(
+        '未取得当前会话的复核信息，请刷新后重试。',
+        'No review data for this case. Refresh and try again.',
+      )
+      return
     }
+    result.value = data
   } catch (e) {
     if (ctrl.signal.aborted) return
     const { code, status } = errorCode(e)
+    if (code === 'TRANSLATION_UNAVAILABLE') {
+      errorText.value = t(
+        '暂时没有完整译文。可用本店条款拟稿，或请管理员为本店配置翻译模型。',
+        'No complete translation available. Draft from the store policy or configure a model for this store.',
+      )
+      return
+    }
     errorText.value =
       code === 'SOURCE_CHANGED' || code === 'MEMORY_CHANGED'
         ? t('交接或原文已更新，请重新查证后生成。', 'Handoff or source changed. Review and try again.')
@@ -116,10 +140,90 @@ async function run(mode: CopilotMode, chunkId?: string) {
   }
 }
 
-function applyText(text: string) {
-  if (!text.trim() || !props.editable || !props.canAct) return
-  emit('apply', text.trim())
-  result.value = null
+async function applyText(text: string) {
+  const preview = result.value
+  if (!preview || !props.editable || !props.canAct || busy.value) return
+  const { binding, conversation, revision, draft: previous } = props
+  const ctrl = (controller = new AbortController())
+  reviewing.value = true
+  errorText.value = ''
+  try {
+    const outcome = await reviewedInsert({
+      text,
+      previous,
+      review: preview.review,
+      current: () =>
+        !ctrl.signal.aborted &&
+        result.value === preview &&
+        props.binding === binding &&
+        props.conversation === conversation &&
+        props.revision === revision &&
+        props.draft === previous &&
+        props.editable &&
+        props.canAct,
+      confirm: () =>
+        confirmDeskAction(
+          t('替换当前草稿？', 'Replace this draft?'),
+          t(
+            '复核会话和依据后，替换编辑区内容。不会发送消息。',
+            'Check this case and its sources, then replace the current text. Nothing will be sent.',
+          ),
+          t('复核并替换', 'Check & replace'),
+          t('取消', 'Cancel'),
+          false,
+        ),
+      verify: (stamp) => api.reviewCopilot(binding, conversation, stamp, ctrl.signal),
+      insert: (value) => emit('apply', value),
+    })
+    if (ctrl.signal.aborted) return
+    if (outcome === 'inserted') result.value = null
+    if (outcome === 'too-long')
+      errorText.value = t(
+        '建议超过 2000 字，请改用简短语气。',
+        'Over 2,000 characters. Try the concise tone.',
+      )
+    if (outcome === 'changed' || outcome === 'unverified')
+      errorText.value = t(
+        '复核未通过或编辑区已有变化，未替换草稿。',
+        'Review incomplete or editor changed. Draft preserved.',
+      )
+  } catch (e) {
+    if (ctrl.signal.aborted) return
+    const { code, status } = errorCode(e)
+    const lostAccess = [401, 403, 404].includes(status)
+    if (lostAccess || status === 409) result.value = null
+    errorText.value =
+      code === 'ORDER_RECHECK_REQUIRED'
+        ? t(
+            '订单核对已过期，请重新核对订单并拟稿。',
+            'Order check expired. Verify the order and draft again.',
+          )
+        : code === 'SOURCE_CHANGED'
+          ? t(
+              '引用的原文已变更或失效，请查看最新政策后重新拟稿。',
+              'A source changed. Check the latest policy and draft again.',
+            )
+          : code === 'MEMORY_CHANGED'
+            ? t(
+                '交接已更新，请查看最新待办后重新拟稿。',
+                'Handoff updated. Read the new checks and draft again.',
+              )
+            : code === 'CONVERSATION_CHANGED' || lostAccess
+              ? t(
+                  '来信、负责人或权限已变化，未替换草稿。',
+                  'Message, owner or access changed. No draft replaced.',
+                )
+              : t(
+                  '暂未完成复核，原草稿不变。请稍后重试。',
+                  'Review unavailable. Draft preserved. Please retry.',
+                )
+    if (lostAccess || code === 'CONVERSATION_CHANGED') {
+      emit('notice', errorText.value)
+      emit('refresh')
+    }
+  } finally {
+    if (controller === ctrl) reviewing.value = false
+  }
 }
 
 function generateFromSource(chunkId: string) {
@@ -147,7 +251,7 @@ defineExpose({ generateFromSource, run })
             :key="item.key"
             type="button"
             :aria-pressed="tone === item.key"
-            :disabled="loading"
+            :disabled="busy"
             @click="tone = item.key"
           >
             {{ item.label }}
@@ -160,7 +264,7 @@ defineExpose({ generateFromSource, run })
             :key="lang.key"
             type="button"
             :aria-pressed="targetLang === lang.key"
-            :disabled="loading"
+            :disabled="busy"
             @click="targetLang = lang.key"
           >
             {{ lang.label }}
@@ -170,7 +274,7 @@ defineExpose({ generateFromSource, run })
         <button
           type="button"
           class="wk-copilot-btn primary"
-          :disabled="!canAct || loading"
+          :disabled="!canAct || busy"
           @click="run('draft')"
         >
           <t-icon
@@ -191,7 +295,7 @@ defineExpose({ generateFromSource, run })
           v-if="draft.trim()"
           type="button"
           class="wk-copilot-btn"
-          :disabled="!canAct || loading"
+          :disabled="!canAct || busy"
           @click="run('rewrite')"
         >
           <t-icon name="brush" size="14px" />
@@ -202,7 +306,7 @@ defineExpose({ generateFromSource, run })
           v-if="draft.trim()"
           type="button"
           class="wk-copilot-btn"
-          :disabled="!canAct || loading"
+          :disabled="!canAct || busy"
           @click="run('translate')"
         >
           <t-icon name="translate" size="14px" />
@@ -220,54 +324,74 @@ defineExpose({ generateFromSource, run })
     <div
       v-if="result"
       class="wk-copilot-card"
+      :aria-busy="reviewing"
       role="region"
       :aria-label="t('建议草稿预览', 'Suggested draft preview')"
     >
       <header class="wk-copilot-card-head">
-        <span class="wk-copilot-engine">
+        <span
+          class="wk-copilot-engine"
+          :class="{ tentative: !result.grounded || result.engine === 'llm+kb' }"
+        >
           <t-icon :name="result.grounded ? 'verified' : 'info-circle'" size="14px" />
           {{
             result.grounded
               ? result.engine === 'llm+kb'
                 ? t('模型草稿 · 请核对来源', 'Model draft · review sources')
-                : t('知识直出 · 依据已核', 'KB-Grounded Draft')
+                : t('本店条款 · 请核对', 'Store policy · review')
               : result.mode !== 'draft'
                 ? t('编辑建议 · 请核对', 'Editing suggestion · review')
                 : t('待人工复核 · 未引用具体条款', 'Review required · no verified terms')
           }}
         </span>
-        <span class="wk-copilot-lang-chip">
-          {{ result.target_lang === 'en' ? 'EN → ZH 对照' : 'ZH → EN 对照' }}
+        <span v-if="result.translation" class="wk-copilot-lang-chip">
+          {{ result.target_lang === 'en' ? 'EN → ZH' : 'ZH → EN' }}
         </span>
         <div class="wk-copilot-card-cta push">
           <button
             type="button"
             class="wk-copilot-btn solid"
-            :disabled="!canAct"
+            :disabled="!canAct || busy"
             @click="applyText(result.draft)"
           >
-            <t-icon name="check" size="14px" />
-            {{ t('填入回复框', 'Use draft') }}
+            <t-icon :name="reviewing ? 'loading' : 'check'" :class="{ spin: reviewing }" size="14px" />
+            {{ reviewing ? t('复核中…', 'Checking…') : t('复核并填入', 'Check & insert') }}
           </button>
           <button
             v-if="result.translation"
             type="button"
             class="wk-copilot-btn"
-            :disabled="!canAct"
+            :disabled="!canAct || busy"
             @click="applyText(result.translation)"
           >
             {{ t('用译文替换', 'Use translation') }}
           </button>
-          <button type="button" class="wk-icon" :aria-label="t('收起建议', 'Dismiss')" @click="result = null">
+          <button type="button" class="wk-icon" :aria-label="t('收起建议', 'Dismiss')" @click="clear">
             <t-icon name="close" />
           </button>
         </div>
       </header>
 
+      <button
+        v-if="result.pending_checks?.length"
+        type="button"
+        class="wk-copilot-pending"
+        :disabled="busy"
+        @click="emit('handoff')"
+      >
+        <t-icon name="time" size="14px" />
+        <strong>{{ t('待核对', 'Still to check') }} · {{ result.pending_checks.length }}</strong>
+        <span>{{
+          result.pending_checks
+            .map((key) => tasks[key]?.[locale.startsWith('zh') ? 0 : 1])
+            .join(t('、', ', '))
+        }}</span>
+        <t-icon name="chevron-right" size="16px" class="push" />
+      </button>
       <div class="wk-copilot-grid" :class="{ single: !result.translation }">
         <div class="wk-copilot-pane">
           <small>{{
-            result.target_lang === 'en' ? t('待发英文草稿', 'Draft (EN)') : t('待发中文草稿', 'Draft (ZH)')
+            result.target_lang === 'en' ? t('英文草稿', 'Draft (EN)') : t('中文草稿', 'Draft (ZH)')
           }}</small>
           <p>{{ result.draft }}</p>
         </div>
@@ -289,7 +413,9 @@ defineExpose({ generateFromSource, run })
           </span>
         </div>
         <div v-if="result.evidence.length" class="wk-cite-row">
-          <span>{{ t('引用依据：', 'Cited: ') }}</span>
+          <span>{{
+            result.engine === 'llm+kb' ? t('模型参考：', 'Model context: ') : t('引用依据：', 'Cited: ')
+          }}</span>
           <button
             v-for="ev in result.evidence"
             :key="ev.chunk_id"
@@ -302,7 +428,14 @@ defineExpose({ generateFromSource, run })
           </button>
         </div>
       </footer>
-      <p class="wk-copilot-note">{{ result.note }}</p>
+      <p class="wk-copilot-note">
+        {{
+          t(
+            '填入前自动复核会话、交接和原文版本，不会自动发送。',
+            'Case, handoff and source versions are checked before insertion. No automatic sending.',
+          )
+        }}
+      </p>
     </div>
   </section>
 </template>

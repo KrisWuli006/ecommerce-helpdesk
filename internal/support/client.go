@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/Tencent/WeKnora/internal/amazon"
@@ -63,6 +64,35 @@ func (s *session) accountURL() string { return "/accounts/" + strconv.FormatInt(
 func (s *session) convURL(id int64) string {
 	return s.accountURL() + "/conversations/" + strconv.FormatInt(id, 10)
 }
+
+// A single short retry smooths over a dropped idle connection or a temporary
+// gateway failure. Never replay a channel mutation, an authentication failure,
+// a redirect, a rate limit, or an upstream response with an explicit delay.
+func (s *session) doChannel(req *http.Request) (*http.Response, error) {
+	resp, err := s.http.Do(req)
+	if req.Method != http.MethodGet || req.Context().Err() != nil {
+		return resp, err
+	}
+	if err != nil {
+		if !errors.Is(err, io.EOF) && !errors.Is(err, syscall.ECONNRESET) && !errors.Is(err, syscall.ECONNREFUSED) {
+			return resp, err
+		}
+	} else {
+		if resp.Header.Get("Retry-After") != "" || (resp.StatusCode != 502 && resp.StatusCode != 503 && resp.StatusCode != 504) {
+			return resp, nil
+		}
+		resp.Body.Close()
+	}
+	timer := time.NewTimer(200 * time.Millisecond)
+	defer timer.Stop()
+	select {
+	case <-req.Context().Done():
+		return nil, req.Context().Err()
+	case <-timer.C:
+		return s.http.Do(req.Clone(req.Context()))
+	}
+}
+
 func (s *session) call(ctx context.Context, path string, body, output any) error {
 	method := http.MethodGet
 	var buf io.Reader
@@ -83,7 +113,7 @@ func (s *session) call(ctx context.Context, path string, body, output any) error
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
-	resp, err := s.http.Do(req)
+	resp, err := s.doChannel(req)
 	if err != nil {
 		return unavailable
 	}
@@ -371,7 +401,7 @@ func (s *session) project(c upstreamChat) (Chat, error) {
 	if last == 0 && template == 0 {
 		fallback = c.LastActivity
 	}
-	version, _ := json.Marshal([]any{g.ID, g.TenantID, g.BaseURL, g.AccountID, g.InboxID, g.KnowledgeBases, g.AgentID, g.Reply, g.Manage, g.Amazon, g.AmazonReview, g.DelegationVersion, c.ID, c.Status, c.CanReply, c.Meta.Assignee.ID, c.Meta.AssigneeType, fallback, template, last, preview})
+	version, _ := json.Marshal([]any{g.ID, g.TenantID, g.BaseURL, g.AccountID, g.InboxID, g.KnowledgeBases, g.CopilotModelID, g.AgentID, g.Reply, g.Manage, g.Amazon, g.AmazonReview, g.DelegationVersion, c.ID, c.Status, c.CanReply, c.Meta.Assignee.ID, c.Meta.AssigneeType, fallback, template, last, preview})
 	revision := fmt.Sprintf("%x", sha256.Sum256(version))
 	return Chat{LastIncoming: incoming, ID: c.ID, Customer: clip(c.Meta.Sender.Name, 80), Channel: strings.TrimPrefix(c.Meta.Channel, "Channel::"), Assignee: clip(c.Meta.Assignee.Name, 80), Mine: mine,
 		Unassigned: unassigned, Status: c.Status, Preview: clip(preview, 110), LastActivity: c.LastActivity, WaitingSince: c.WaitingSince, Labels: c.Labels,

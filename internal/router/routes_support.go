@@ -51,29 +51,19 @@ type supportLLM struct {
 	models interfaces.ModelService
 }
 
-func (l supportLLM) Complete(ctx context.Context, systemPrompt, userPrompt string) (string, bool) {
-	if l.models == nil {
+func (l supportLLM) Complete(ctx context.Context, modelID, systemPrompt, userPrompt string) (string, bool) {
+	tenant := types.CallerFromContext(ctx).TenantID
+	if l.models == nil || modelID == "" || tenant == 0 {
 		return "", false
 	}
-	list, err := l.models.ListModels(ctx)
-	if err != nil {
-		return "", false
-	}
-	var chosen *types.Model
-	for _, m := range list {
-		if m == nil || m.Type != types.ModelTypeKnowledgeQA || m.Status != types.ModelStatusActive {
-			continue
-		}
-		if chosen == nil || m.IsDefault {
-			chosen = m
-		}
-	}
-	if chosen == nil {
-		return "", false
-	}
-	cctx, cancel := context.WithTimeout(ctx, 12*time.Second)
+	cctx, cancel := context.WithTimeout(privateSearch(ctx), 12*time.Second)
 	defer cancel()
-	client, err := l.models.GetChatModel(cctx, chosen.ID)
+	chosen, err := l.models.GetModelByID(cctx, modelID)
+	if err != nil || chosen == nil || chosen.ID != modelID || chosen.TenantID != tenant ||
+		chosen.Type != types.ModelTypeKnowledgeQA || chosen.Status != types.ModelStatusActive {
+		return "", false
+	}
+	client, err := l.models.GetChatModel(cctx, modelID)
 	if err != nil || client == nil {
 		return "", false
 	}

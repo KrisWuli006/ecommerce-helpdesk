@@ -266,36 +266,10 @@ function insert(part: string) {
   })
   notice(t('已放入回复框，尚未发送。', 'Inserted. Not sent.'))
 }
-async function applyCopilotDraft(text: string) {
+function applyCopilotDraft(text: string) {
   if (!editable.value || !canAct.value) return
-  const previous = draft.value
-  const origin = key.value,
-    revision = current.value?.revision
-  if (previous.trim() && previous.trim() !== text.trim()) {
-    if (
-      !(await confirmDeskAction(
-        t('替换当前草稿？', 'Replace this draft?'),
-        t(
-          '将用已选择的建议替换编辑区内容，不发送消息。',
-          'Replace the current text with the suggestion. Nothing will be sent.',
-        ),
-        t('替换', 'Replace'),
-        t('取消', 'Cancel'),
-        false,
-      ))
-    )
-      return
-  }
-  if (
-    origin !== key.value ||
-    revision !== current.value?.revision ||
-    previous !== draft.value ||
-    !editable.value ||
-    !canAct.value
-  )
-    return
-  draft.value = Array.from(text).slice(0, 2000).join('')
-  notice(t('已放入编辑区，请核对后再使用。', 'Draft inserted. Review before use.'))
+  draft.value = text
+  notice(t('已复核并填入回复框，尚未发送。', 'Checked and inserted. Nothing sent.'))
   nextTick(() => {
     input.value?.focus()
     const pos = draft.value.length
@@ -698,6 +672,7 @@ onBeforeUnmount(() => {
           <CopilotAssist
             v-if="editable && binding"
             ref="copilot"
+            :key="key"
             :binding="binding.id"
             :conversation="current.id"
             :revision="current.revision"
@@ -707,6 +682,7 @@ onBeforeUnmount(() => {
             :draft="draft"
             :amazon="!!binding.amazon"
             @apply="applyCopilotDraft"
+            @handoff="handoff?.show()"
             @refresh="desk.reload()"
             @notice="notice"
             @open-source="openCitedSource"

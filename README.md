@@ -2,7 +2,7 @@
 
 维护者：[kris](https://github.com/KrisWuli006) · [English](README.en.md) · [在线演示](https://kriswuli006.github.io/ecommerce-helpdesk/) · [快速启动](#快速启动) · [能力展示](#能力展示) · [上游与许可](#上游与许可)
 
-[商家委托演示](https://kriswuli006.github.io/ecommerce-helpdesk/amazon-seller-authorization/) · [亚马逊多店客服演示](https://kriswuli006.github.io/ecommerce-helpdesk/amazon-seller-support/) · [双图交接演示](https://kriswuli006.github.io/ecommerce-helpdesk/case-memory/) · [邮箱与订单接入指南](README-Amazon.zh-CN.md) · [商家授权与客服委托](README-Seller-Access.zh-CN.md) · [商业客服能力融合](docs/isle/SDD-2.4-paid-feature-fusion.md)
+[体验客服运营台](https://kriswuli006.github.io/ecommerce-helpdesk/support-operations/) · [商家委托演示](https://kriswuli006.github.io/ecommerce-helpdesk/amazon-seller-authorization/) · [亚马逊多店客服演示](https://kriswuli006.github.io/ecommerce-helpdesk/amazon-seller-support/) · [双图交接演示](https://kriswuli006.github.io/ecommerce-helpdesk/case-memory/) · [邮箱与订单接入指南](README-Amazon.zh-CN.md) · [商家授权与客服委托](README-Seller-Access.zh-CN.md) · [商业客服能力融合](docs/isle/SDD-2.4-paid-feature-fusion.md)
 
 澄屿是可自托管的多店铺客服工作台。网站聊天和 Amazon 买家邮件共用收件箱入口，客服使用本店知识库（RAG）查证，在换班后恢复待办和政策依据。网站支持人工发送；Amazon 只生成可编辑草稿，由坐席到对应平台确认后回复。
 
@@ -26,6 +26,27 @@
 ![新对话与常用入口](docs/public/showcase/ask.png)
 
 ![两家店铺的独立知识库](docs/public/showcase/library.png)
+
+</details>
+
+## 2.4 · 从排队到回复
+
+[打开客服运营台](https://kriswuli006.github.io/ecommerce-helpdesk/support-operations/) → 点「优先处理的退换」→ 选 Casey → 确认补齐 2 项待办。已核对的签收时间会保留。再点「预览双语草稿 → 模拟政策改版 → 复核并填入」，体验旧草稿被拦下、手写内容不变。演示使用 6 条虚构咨询，刷新后重置。
+
+本机部署版使用实际收件箱。按店铺、负责人、时限、问题和交接状态筛选；可保存个人或同店共享视图。点击负载面板中的数字，直接回到对应的待办。内部倒计时不是平台绩效。
+
+![按店铺查看逾期、临期与待接手的会话，点数字返回队列](docs/public/showcase/store-workload.png)
+
+<details>
+<summary><strong>展开处理方案和中英双语草稿实测</strong></summary>
+
+处理方案只追加缺失的核对项，不改已完成的内容。多人同时修改时，旧预览会失效。
+
+![处理方案：保留签收时间等原有记录，只补换货库存](docs/public/showcase/case-playbook.png)
+
+填入前重新检查当前坐席、买家来信、交接版本和引用原文。默认使用规则和本店条款；如需生成模型，需单独为该店[指定模型](deploy/chatwoot/README.md)。版本核对不等于自动审批退款或保证模型结论正确。
+
+![双语草稿引用当前店铺政策，显示三项交接条件，原有草稿不会被直接覆盖](docs/public/showcase/draft-review.png)
 
 </details>
 
@@ -101,7 +122,7 @@ python3 -B deploy/chatwoot/lab.py account
 2. 在另一个标签页打开 [访客端](http://127.0.0.1:18187/)，问「防风外套只试穿过一次，换小一码的寄回运费谁出？」。
 3. 回到青岚店的「未分配」，接手会话。点击「退换运费」→「查看原文」→「插入摘录」，编辑后点击「发送给客户」。回访客页查看回复。
 4. 换到栖木家居的会话搜索「换货运费」，比较两店资料。只读坐席只能看到获准的收件箱。
-5. 主坐席打开[亚马逊多店](http://127.0.0.1:18185/platform/amazon) → Casey → 核对订单 → 交接记忆 → 继续查证。勾选一个待办后刷新，再进入可查看保存的状态。
+5. 主坐席打开[亚马逊多店](http://127.0.0.1:18185/platform/amazon) → Casey → 核对订单 → 依据知识拟稿 → 复核并填入。也可点「交接记忆 → 继续查证」。勾选一个待办后刷新，再进入可查看保存的状态。
 
 ~~~bash
 # 检查本机服务和两店示例，不发送消息

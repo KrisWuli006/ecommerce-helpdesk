@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/Tencent/WeKnora/internal/models/chat"
 	"github.com/Tencent/WeKnora/internal/support"
 	"github.com/Tencent/WeKnora/internal/types"
 	"github.com/Tencent/WeKnora/internal/types/interfaces"
@@ -69,4 +70,39 @@ func TestSupportScopedRetrievalAndDocumentValidation(t *testing.T) {
 	_, err = k.Search(ctx, g, "no fallback")
 	require.Error(t, err)
 	require.Nil(t, search.seen)
+}
+
+type supportModels struct {
+	interfaces.ModelService
+	model  *types.Model
+	opened []string
+}
+
+func (m *supportModels) GetModelByID(_ context.Context, _ string) (*types.Model, error) {
+	return m.model, nil
+}
+func (m *supportModels) GetChatModel(_ context.Context, id string) (chat.Chat, error) {
+	m.opened = append(m.opened, id)
+	return nil, nil
+}
+
+func TestSupportModelNeverFallsThroughToAnotherTenantOrDefault(t *testing.T) {
+	ctx := types.WithCaller(context.Background(), types.Caller{TenantID: 7, UserID: "agent"})
+	service := &supportModels{}
+	l := supportLLM{models: service}
+	for _, model := range []*types.Model{
+		nil,
+		{ID: "other", TenantID: 7, Type: types.ModelTypeKnowledgeQA, Status: types.ModelStatusActive, IsDefault: true},
+		{ID: "store", TenantID: 8, Type: types.ModelTypeKnowledgeQA, Status: types.ModelStatusActive},
+		{ID: "store", TenantID: 7, Type: types.ModelTypeEmbedding, Status: types.ModelStatusActive},
+		{ID: "store", TenantID: 7, Type: types.ModelTypeKnowledgeQA, Status: types.ModelStatusDownloading},
+	} {
+		service.model = model
+		_, ok := l.Complete(ctx, "store", "", "")
+		require.False(t, ok)
+	}
+	require.Empty(t, service.opened)
+	service.model = &types.Model{ID: "store", TenantID: 7, Type: types.ModelTypeKnowledgeQA, Status: types.ModelStatusActive}
+	l.Complete(ctx, "store", "", "")
+	require.Equal(t, []string{"store"}, service.opened)
 }

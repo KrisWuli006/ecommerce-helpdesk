@@ -192,3 +192,50 @@ func TestViewsMigrationRoundTrip(t *testing.T) {
 		require.Equal(t, op == "up", f.db.Migrator().HasTable(&queueView{}))
 	}
 }
+
+func TestViewCreationNeedsOperationalSeat(t *testing.T) {
+	f := queueFixture(t)
+	member := &f.document.Bindings[0].Members[0]
+	member.AmazonReview = false
+	member.Manage = false
+	f.save(t)
+	r := f.do("POST", viewsPath, "", gin.H{"visibility": "personal", "filter": queueFilter{"returns", "mine", "late", "pending", "deadline"}})
+	require.Equal(t, 403, r.Code)
+	require.Empty(t, fetchQueue(t, f).Views)
+}
+
+func TestQueueViewQuotaRemainsBoundedDuringConcurrentSaves(t *testing.T) {
+	f := queueFixture(t)
+	var filters []queueFilter
+	for _, intent := range []string{"returns", "shipping", "product", "order", "invoice"} {
+		for _, owner := range []string{"any", "mine", "unassigned"} {
+			filters = append(filters, queueFilter{intent, owner, "any", "any", "deadline"})
+		}
+	}
+	var wg sync.WaitGroup
+	codes := make(chan int, len(filters))
+	for _, filter := range filters {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			resp := f.do("POST", viewsPath, "", gin.H{"filter": filter, "visibility": "personal"})
+			if resp.Code == 409 && !strings.Contains(resp.Body.String(), "VIEW_LIMIT") {
+				codes <- -1
+				return
+			}
+			codes <- resp.Code
+		}()
+	}
+	wg.Wait()
+	close(codes)
+	counts := map[int]int{}
+	for code := range codes {
+		counts[code]++
+	}
+	require.Equal(t, map[int]int{200: 12, 409: 3}, counts)
+	require.Len(t, fetchQueue(t, f).Views, 12)
+	// Shared views use a separate quota, even for the same operator.
+	require.Equal(t, 200, f.do("POST", viewsPath, "", gin.H{"filter": filters[0], "visibility": "team"}).Code)
+	require.Len(t, fetchQueue(t, f).Views, 13)
+	require.Zero(t, f.writes.Load())
+}

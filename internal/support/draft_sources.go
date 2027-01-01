@@ -126,7 +126,11 @@ func groundedClauses(inbound string, evidence []Article) ([]string, []string) {
 		}
 		return false
 	}
-	returns := mentions("换货", "退换", "退货", "运费", "exchange", "swap", "return", "postage", "collection", "pickup")
+	// An exchange policy is not a refund policy, even when both mention postage.
+	exchange := mentions("换货", "换码", "更换尺码", "换小", "换大", "换成", "exchange", "swap")
+	if mentions("只退", "不换货", "不要换货", "不想换货", "refund only", "not an exchange", "no exchange", "instead of an exchange") {
+		exchange = false
+	}
 	sizing := mentions("胸围", "衣长", "尺码表", "测量", "chest", "measurement", "length", "size chart", "sizing")
 	ship := mentions("发货", "配送", "物流", "delivery", "shipping", "shipped", "dispatch", "arrive", "tracking")
 	var cn, en []string
@@ -141,7 +145,7 @@ func groundedClauses(inbound string, evidence []Article) ([]string, []string) {
 			}
 			zh := ""
 			english := ""
-			if returns {
+			if exchange {
 				if m := exchangeRule.FindStringSubmatch(line); m != nil {
 					zh = line + "。"
 					english = "You can request an exchange within " + m[1] + " days of delivery if the item is unwashed, has only been tried on, and still has its tags and packaging."
@@ -171,7 +175,7 @@ func groundedClauses(inbound string, evidence []Article) ([]string, []string) {
 					english = "Size " + m[1] + ": chest " + m[2] + " cm, length " + m[3] + " cm."
 				}
 			}
-			if ship && !returns {
+			if ship && !exchange && !mentions("退货", "退款", "寄回", "refund", "return", "postage", "pickup") {
 				if m := dispatchRule.FindStringSubmatch(line); m != nil {
 					zh = line + "。"
 					english = "In-stock items usually ship within " + m[1] + " hours of payment."

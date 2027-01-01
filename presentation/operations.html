@@ -77,7 +77,10 @@
               <div id="plan"></div>
               <button id="apply" class="primary"></button>
               <div role="status" aria-live="polite" id="outcome"></div>
-              <a href="./case-memory/" data-en="Explore handoff memory →">体验双图交接 →</a>
+              <div class="ops-next">
+                <button id="draft-open" aria-haspopup="dialog" data-en="Review bilingual draft →" hidden>预览双语草稿 →</button>
+                <a href="./case-memory/" data-en="Explore case memory →">体验双图交接 →</a>
+              </div>
             </div>
           </div>
           <p id="idle" hidden data-en="Choose an open case to preview checks.">选择一条咨询查看处理方案。</p>
@@ -85,6 +88,33 @@
       </div>
       <noscript><p data-en="Enable JavaScript for this example, or read the guide below.">开启 JavaScript 即可操作示例，下方说明无需脚本。</p></noscript>
     </section>
+    <dialog id="review" aria-labelledby="review-title">
+      <header class="review-heading">
+        <div>
+          <div id="review-case"></div>
+          <h2 id="review-title" data-en="Check the policy before inserting a draft">填入草稿前，先核对本店条款</h2>
+        </div>
+        <button id="review-close" aria-label="关闭 / Close" autofocus>×</button>
+      </header>
+      <div class="review-content">
+        <p id="review-inbound"></p>
+        <div class="review-source">
+          <strong id="review-stamp"></strong>
+          <button id="simulate" data-en="Simulate policy change">模拟政策改版</button>
+        </div>
+        <div class="review-columns">
+          <div lang="en"><strong data-en="English draft">英文草稿</strong><p id="review-en"></p></div>
+          <div lang="zh-CN"><strong data-en="Chinese reference">中文对照</strong><p id="review-zh"></p></div>
+        </div>
+        <div class="review-actions">
+          <button id="review-insert" class="primary"></button>
+          <button id="regenerate" class="secondary" data-en="Draft from latest policy" hidden>按新版重新拟稿</button>
+        </div>
+        <p id="review-status" role="status" aria-live="polite"></p>
+        <label for="review-editor" data-en="Editable reply · never sent">回复框 · 仅演示，不会发送</label>
+        <textarea id="review-editor" rows="3" maxlength="2000" autocomplete="off" spellcheck="false"></textarea>
+      </div>
+    </dialog>
     <p class="wrap side-note" data-en="This page simulates a shift. Its filters and tasks reset on reload. Installed workspaces persist them on the server.">这里模拟一轮值班，刷新即重置。部署版按权限在服务器保存视图和交接进度。</p>
     <article class="wrap chapters">
       <div class="essay">
@@ -94,6 +124,8 @@
         <p data-en="Save frequently used filters per store. Managers can share a view with the store team. It runs against the viewer’s current permissions, so Mine always means the person looking at the queue.">常用组合可以按店保存。管理坐席可以共享给同店团队。每个人看到的是自己当前权限下的结果，「我的」永远指正在查看的人，不是视图创建者。</p>
         <h3 data-en="Apply a checklist without losing completed work">已核对的条件，不让下一班再问一次</h3>
         <p data-en="The installed app previews new checks and preserves finished tasks and removed items. A simultaneous edit makes the old preview expire. The workflow does not send a reply, edit an order or issue a refund.">已签收的时间核对过了，处理方案就不重复添加。被明确移除的项目也不恢复。另一名客服先更新会话，旧预览会失效。应用方案不等于回复买家、修改订单或退款。</p>
+        <h3 data-en="What if the store changes a rule mid-reply?">草稿写好后，店铺改了政策怎么办？</h3>
+        <p data-en="Select Casey or claim Jamie’s exchange, open the bilingual draft, simulate a policy change and try inserting it. The previous version is rejected without clearing your edits. The installed app also checks message changes, handoffs, access and the age of a verified order.">选择 Casey 的换货，或模拟接手 Jamie 的咨询。打开双语草稿，点「模拟政策改版」再复核。旧版本不会填入，手写内容也不会丢失。部署版还会检查买家来信、交接、坐席权限和订单核对时间。</p>
       </div>
       <aside class="next-guide">
         <div class="section-label">NEXT　/　03</div>

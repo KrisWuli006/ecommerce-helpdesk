@@ -178,6 +178,23 @@ def verify():
             ),
             "handoff schema stores anchors, not text",
         )
+        view_cols = {c[1] for c in db.execute("pragma table_info(support_queue_views)")}
+        require(
+            {"scope", "creator", "visibility", "signature", "handoff", "intent"}
+            <= view_cols
+            and view_cols.isdisjoint(
+                {
+                    "name",
+                    "search",
+                    "draft",
+                    "order_id",
+                    "customer",
+                    "conversation_id",
+                    "email",
+                }
+            ),
+            "saved views have structured conditions only",
+        )
     merchants = api("support/amazon/connections", None, owner["token"], tid)["data"]
     require(
         len(merchants) == 2
@@ -253,6 +270,9 @@ def verify():
             },
             "no sender or headers in diagnostics: " + shop["site"],
         )
+    local = json.loads((RUN / "bindings.json").read_text())
+    if any(b.get("copilot_model_id") and b.get("amazon") for b in local["bindings"]):
+        raise RuntimeError("本机验收需要使用未配置生成模型的模拟店铺。")
     check_amazon(ask, boxes, viewer, require, expect_status)
     if (RUN / "policy-links-ready").exists():
         path = "/outdoor/conversations"

@@ -222,7 +222,17 @@ export interface Article {
 export type CopilotMode = 'draft' | 'rewrite' | 'translate'
 export type CopilotTone = 'professional' | 'warm' | 'concise'
 export type CopilotLang = 'auto' | 'zh' | 'en'
+export interface DraftReview {
+  revision: string
+  version: number
+  incoming: number
+  incoming_version: string
+  order_checked: boolean
+  sources: { chunk: string; version: string }[]
+}
 export interface CopilotResult {
+  review: DraftReview
+  pending_checks: MemoryTask[]
   mode: CopilotMode
   tone: CopilotTone
   source_lang: 'zh' | 'en'
@@ -420,7 +430,14 @@ export const supportAPI = {
     (
       await post<Envelope<CopilotResult>>(thread(b, id) + '/copilot', payload, {
         signal,
-        timeout: 20000,
+        timeout: 32000,
+      })
+    ).data,
+  reviewCopilot: async (b: string, id: number, review: DraftReview, signal: AbortSignal) =>
+    (
+      await post<Envelope<{ current: boolean }>>(thread(b, id) + '/copilot/review', review, {
+        signal,
+        timeout: 32000,
       })
     ).data,
   source: (b: string, id: number, chunk: string, signal: AbortSignal) =>

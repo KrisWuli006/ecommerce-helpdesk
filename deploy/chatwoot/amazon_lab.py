@@ -97,7 +97,23 @@ def check_amazon(ask, boxes, viewer, require, expect_status):
             expect_status(lambda base=base: ask(base, who=viewer), {403, 404}),
             "unbound user denied: " + site,
         )
-        rows = ask(base + "?scope=all&status=open")["conversations"]
+        inbox = ask(base + "?scope=all&status=open")
+        rows = inbox["conversations"]
+        require(
+            all(
+                item["binding"] == slug
+                and set(item) == {"id", "binding", "filter", "visibility", "removable"}
+                and set(item["filter"])
+                == {"intent", "ownership", "urgency", "handoff", "ordering"}
+                for item in inbox.get("views") or []
+            )
+            and all(
+                {"pending", "review", "version", "inbound", "pins"}
+                <= row.get("triage", {}).keys()
+                for row in rows
+            ),
+            "store-scoped views and handoff projection: " + site,
+        )
         require(
             len(rows) >= 2
             and all(r["channel"] == "Email" and not r["can_reply"] for r in rows),
@@ -167,6 +183,9 @@ def check_amazon(ask, boxes, viewer, require, expect_status):
             ),
             "unbound agent cannot restore memory: " + site,
         )
+        check_workflow(
+            ask, require, expect_status, thread, memory, site, kb, suffix, viewer
+        )
         context = ask(
             thread + "/memory/recall",
             {"revision": revision, "version": memory["version"], "language": "zh"},
@@ -196,6 +215,99 @@ def check_amazon(ask, boxes, viewer, require, expect_status):
             ),
             "free-text memory rejected: " + site,
         )
+
+
+def check_workflow(
+    ask, require, expect_status, thread, memory, site, kb, suffix, viewer
+):
+    """Preview only. Do not apply a plan, save a view, or deliver a message."""
+    revision = memory["revision"]
+    version = memory["version"]
+    plan = ask(
+        thread + "/playbook",
+        {
+            "revision": revision,
+            "version": version,
+            "recipe": "exchange",
+            "apply": False,
+        },
+    )
+    expected = {"delivery", "packaging", "return_fee", "replacement"}
+    proposed = plan["add"] + plan["keep"] + plan["skipped"]
+    require(
+        not plan["applied"]
+        and set(proposed) == expected
+        and len(proposed) == len(expected)
+        and not set(plan["add"]) & {task["key"] for task in memory["tasks"]},
+        "playbook preserves all recorded checks: " + site,
+    )
+    preview = ask(thread + "/copilot", {"revision": revision, "mode": "draft"})
+    stamp = preview["review"]
+    require(
+        preview["engine"] == "kb-grounded"
+        and preview["grounded"]
+        and len(preview["evidence"]) == 1
+        and preview["evidence"][0]["knowledge_base"].startswith(kb)
+        and preview["target_lang"] == "en"
+        and suffix in preview["draft"]
+        and "000-0000000" not in str(preview)
+        and "@buyer.example" not in str(preview),
+        "local bilingual draft uses one authorized policy and checked suffix: " + site,
+    )
+    shipping_terms = {
+        "US": ("the buyer pays", "买家承担", "free pickup"),
+        "UK": ("free pickup", "店铺承担", "the buyer pays"),
+    }
+    included, translated, excluded = shipping_terms[site]
+    require(
+        included in preview["draft"].lower()
+        and translated in preview["translation"]
+        and excluded not in preview["draft"].lower(),
+        "opposing store postage terms do not leak: " + site,
+    )
+    require(
+        set(preview["pending_checks"])
+        == {x["key"] for x in memory["tasks"] if x["state"] != "done"}
+        and stamp["version"] == version
+        and stamp["incoming"] == memory["incoming_id"]
+        and stamp["order_checked"]
+        and set(stamp)
+        == {
+            "incoming",
+            "incoming_version",
+            "order_checked",
+            "revision",
+            "sources",
+            "version",
+        }
+        and stamp["sources"]
+        == [
+            {"chunk": ref["chunk_id"], "version": ref["version"]}
+            for ref in preview["evidence"]
+        ],
+        "review contains version stamps, not buyer text: " + site,
+    )
+    endpoint = thread + "/copilot/review"
+    require(ask(endpoint, stamp) == {"current": True}, "draft recheck: " + site)
+    for changes, label in [
+        ({"version": version - 1}, "stale handoff"),
+        ({"incoming_version": "0" * 64}, "edited inbound"),
+        ({"sources": [{**stamp["sources"][0], "version": "0" * 64}]}, "expired policy"),
+    ]:
+        require(
+            expect_status(
+                lambda changes=changes: ask(endpoint, {**stamp, **changes}), {409}
+            ),
+            label + " rejected before insertion: " + site,
+        )
+    require(
+        expect_status(lambda: ask(endpoint, stamp, who=viewer), {403, 404}),
+        "unbound viewer cannot recheck a preview: " + site,
+    )
+    require(
+        ask(thread + "/memory")["version"] == version,
+        "preview and recheck never edit the case: " + site,
+    )
 
 
 def prepare_handoffs(run_dir, origin, sign_in, api, write_private):

@@ -120,6 +120,7 @@ func (a *API) Register(v1 *gin.RouterGroup, viewer, contributor gin.HandlerFunc)
 	chat.POST("/memory", contributor, a.scoped(a.updateMemory, true))
 	chat.POST("/amazon/order", contributor, a.scoped(a.amazonOrder, true))
 	chat.POST("/copilot", contributor, a.scoped(a.copilot, true))
+	chat.POST("/copilot/review", contributor, a.scoped(a.reviewDraft, true))
 	chat.GET("/snippets", a.scoped(a.snippets, false))
 	chat.GET("/sources/:chunk", a.scoped(a.source, false))
 	for endpoint, kind := range map[string]string{"replies": "reply", "claim": "claim", "status": "status"} {
